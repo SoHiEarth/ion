@@ -16,7 +16,6 @@
       ]
     },
     "vulkan",
-    "python3",
     "pugixml",
     "stb",
     "tinyfiledialogs"
