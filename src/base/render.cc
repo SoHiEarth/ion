@@ -74,9 +74,9 @@ int ion::render::Init() {
 #ifdef __APPLE__
   glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
 #endif
-  internal::window = glfwCreateWindow(
-      GetRenderConfig().window_size.x, GetRenderConfig().window_size.y, "ion",
-      nullptr, nullptr);
+  internal::window = glfwCreateWindow(GetRenderConfig().window_size.x,
+                                      GetRenderConfig().window_size.y, "ion",
+                                      nullptr, nullptr);
   if (!internal::window) {
     ion::log::Error("Failed to create GLFW window");
     glfwTerminate();
@@ -198,9 +198,9 @@ std::shared_ptr<Framebuffer> ion::render::CreateFramebuffer(
   glGenTextures(1, &framebuffer->colorbuffer);
   glBindTexture(GL_TEXTURE_2D, framebuffer->colorbuffer);
   glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F,
-                 static_cast<int>(GetRenderConfig().window_size.x) /
+               static_cast<int>(GetRenderConfig().window_size.x) /
                    GetRenderConfig().render_scale,
-                 static_cast<int>(GetRenderConfig().window_size.y) /
+               static_cast<int>(GetRenderConfig().window_size.y) /
                    GetRenderConfig().render_scale,
                0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
@@ -221,14 +221,12 @@ void ion::render::UpdateFramebuffers() {
   for (auto& [framebuffer, name] : internal::framebuffers) {
     if (framebuffer->recreate_on_resize) {
       glBindTexture(GL_TEXTURE_2D, framebuffer->colorbuffer);
-      glTexImage2D(
-          GL_TEXTURE_2D, 0, GL_RGBA16F,
-            static_cast<int>(GetRenderConfig().window_size.x) /
-              GetRenderConfig().render_scale,
-            static_cast<int>(GetRenderConfig().window_size.y) /
-              GetRenderConfig().render_scale,
-            0,
-          GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+      glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F,
+                   static_cast<int>(GetRenderConfig().window_size.x) /
+                       GetRenderConfig().render_scale,
+                   static_cast<int>(GetRenderConfig().window_size.y) /
+                       GetRenderConfig().render_scale,
+                   0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
       glBindTexture(GL_TEXTURE_2D, 0);
     }
   }
@@ -238,9 +236,9 @@ void ion::render::BindFramebuffer(
   glBindFramebuffer(GL_FRAMEBUFFER, framebuffer->framebuffer);
   glViewport(0, 0,
              static_cast<int>(GetRenderConfig().window_size.x) /
-               GetRenderConfig().render_scale,
+                 GetRenderConfig().render_scale,
              static_cast<int>(GetRenderConfig().window_size.y) /
-               GetRenderConfig().render_scale);
+                 GetRenderConfig().render_scale);
 }
 void ion::render::UnbindFramebuffer() { glBindFramebuffer(GL_FRAMEBUFFER, 0); }
 void ion::render::DrawFramebuffer(
@@ -249,16 +247,15 @@ void ion::render::DrawFramebuffer(
     const std::shared_ptr<Framebuffer>& final_buffer) {
   if (final_buffer) {
     glBindFramebuffer(GL_FRAMEBUFFER, final_buffer->framebuffer);
-    glViewport(
-        0, 0,
-        static_cast<int>(GetRenderConfig().window_size.x) /
-          GetRenderConfig().render_scale,
-        static_cast<int>(GetRenderConfig().window_size.y) /
-          GetRenderConfig().render_scale);
+    glViewport(0, 0,
+               static_cast<int>(GetRenderConfig().window_size.x) /
+                   GetRenderConfig().render_scale,
+               static_cast<int>(GetRenderConfig().window_size.y) /
+                   GetRenderConfig().render_scale);
   } else {
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glViewport(0, 0, static_cast<int>(GetRenderConfig().window_size.x),
-           static_cast<int>(GetRenderConfig().window_size.y));
+               static_cast<int>(GetRenderConfig().window_size.y));
   }
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
   glDisable(GL_DEPTH_TEST);
@@ -315,8 +312,7 @@ void ion::render::DrawWorld(const std::shared_ptr<World>& world,
     for (auto& [entity_id, transform] : world->GetComponentSet<Transform>()) {
       auto renderable = world->GetComponent<Renderable>(entity_id);
       if (renderable) {
-        if (!renderable->shader || !renderable->data || !renderable->color ||
-            !renderable->normal) {
+        if (!renderable->shader || !renderable->data || !renderable->color) {
           continue;
         }
         BindData(renderable->data);
@@ -329,7 +325,7 @@ void ion::render::DrawWorld(const std::shared_ptr<World>& world,
         glActiveTexture(GL_TEXTURE0);
         if (pass == kRenderPassColor) {
           glBindTexture(GL_TEXTURE_2D, renderable->color->texture);
-        } else if (pass == kRenderPassNormal) {
+        } else if (pass == kRenderPassNormal && renderable->normal) {
           glBindTexture(GL_TEXTURE_2D, renderable->normal->texture);
         }
         renderable->shader->SetUniform("sample", 0);
@@ -356,8 +352,7 @@ void ion::render::RunPass(std::shared_ptr<Framebuffer>& in,
 }
 
 void ion::render::Clear() {
-  glClearColor(GetRenderConfig().clear_color.r,
-               GetRenderConfig().clear_color.g,
+  glClearColor(GetRenderConfig().clear_color.r, GetRenderConfig().clear_color.g,
                GetRenderConfig().clear_color.b, 1.0F);
   glClear(GL_COLOR_BUFFER_BIT);
 }
