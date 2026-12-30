@@ -1,63 +1,67 @@
 // dependency
 #include <glad/glad.h>
 // end
+#include <GLFW/glfw3.h>
+#include <imgui.h>
+#include <imgui_impl_glfw.h>
+#include <imgui_impl_opengl3.h>
+#include <stb_image.h>
+
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <string>
+#include <utility>
+
 #include "ion/component.h"
 #include "ion/log.h"
 #include "ion/render.h"
 #include "ion/shader.h"
 #include "ion/texture.h"
 #include "ion/world.h"
-#include <GLFW/glfw3.h>
-#include <glm/glm.hpp>
-#include <glm/gtc/matrix_transform.hpp>
-#include <imgui.h>
-#include <imgui_impl_glfw.h>
-#include <imgui_impl_opengl3.h>
-#include <stb_image.h>
-#include <string>
 
 namespace ion::render::internal {
-ION_API GLFWwindow *window = nullptr;
-ION_API std::map<std::shared_ptr<Framebuffer>, std::string> framebuffers;
-} // namespace ion::render::internal
+GLFWwindow* window = nullptr;
+std::map<std::shared_ptr<Framebuffer>, std::string> framebuffers;
+}  // namespace ion::render::internal
 
 class RenderConfig {
-public:
+ public:
   glm::vec2 window_size = glm::vec2(800, 600);
   int render_scale = 4;
-  float camera_z = 3.0f;
-  glm::vec3 clear_color = glm::vec3(0.0f, 0.0f, 0.0f);
+  float camera_z = 3.0F;
+  glm::vec3 clear_color = glm::vec3(0.0F, 0.0F, 0.0F);
 };
-static RenderConfig r_config;
+namespace {
+RenderConfig r_config;
 
-static void SizeCallback(GLFWwindow *window, int w, int h) {
+void SizeCallback(GLFWwindow* /*window*/, int w, int h) {
   r_config.window_size.x = w;
   r_config.window_size.y = h;
   ion::render::UpdateFramebuffers();
 }
-static glm::mat4 GetModelFromTransform(std::shared_ptr<Transform> transform) {
-  auto model = glm::mat4(1.0f);
+glm::mat4 GetModelFromTransform(const std::shared_ptr<Transform>& transform) {
+  auto model = glm::mat4(1.0F);
   model =
       glm::translate(model, glm::vec3(transform->position.x,
                                       transform->position.y, transform->layer));
   model = glm::rotate(model, glm::radians(transform->rotation),
-                      glm::vec3(0.0f, 0.0f, 1.0f));
+                      glm::vec3(0.0F, 0.0F, 1.0F));
   model =
       glm::scale(model, glm::vec3(transform->scale.x, transform->scale.y, 1));
   return model;
 }
-static GLenum GetTypeEnum(DataType type) {
+GLenum GetTypeEnum(DataType type) {
   switch (type) {
-  case DataType::INT:
-    return GL_INT;
-  case DataType::UNSIGNED_INT:
-    return GL_UNSIGNED_INT;
-  case DataType::FLOAT:
-    return GL_FLOAT;
-  default:
-    return GL_FLOAT;
+    case DataType::kInt:
+      return GL_INT;
+    case DataType::kUnsignedInt:
+      return GL_UNSIGNED_INT;
+    case DataType::kFloat:
+    default:
+      return GL_FLOAT;
   }
 }
+}  // namespace
 
 int ion::render::Init() {
   glfwInit();
@@ -68,14 +72,14 @@ int ion::render::Init() {
   glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
 #endif
   internal::window = glfwCreateWindow(
-      r_config.window_size.x, r_config.window_size.y, "ion", NULL, NULL);
+      r_config.window_size.x, r_config.window_size.y, "ion", nullptr, nullptr);
   if (!internal::window) {
     ion::log::Error("Failed to create GLFW window");
     glfwTerminate();
     return -1;
   }
   glfwMakeContextCurrent(internal::window);
-  if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
+  if (!gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress))) {
     ion::log::Error("Failed to initialize GLAD");
     return -1;
   }
@@ -84,7 +88,7 @@ int ion::render::Init() {
   glfwSetFramebufferSizeCallback(internal::window, SizeCallback);
   return 0;
 }
-GLFWwindow *ion::render::GetWindow() { return internal::window; }
+GLFWwindow* ion::render::GetWindow() { return internal::window; }
 glm::vec2 ion::render::GetWindowSize() { return r_config.window_size; }
 int ion::render::GetRenderScale() { return r_config.render_scale; }
 void ion::render::SetRenderScale(int scale) {
@@ -96,7 +100,7 @@ void ion::render::SetClearColor(glm::vec3 color) {
   r_config.clear_color = color;
 }
 
-void ion::render::ConfigureData(std::shared_ptr<GPUData> gpu_data) {
+void ion::render::ConfigureData(const std::shared_ptr<GPUData>& gpu_data) {
   auto desc = gpu_data->GetDescriptor();
   gpu_data->element_enabled = desc.element_enabled;
   glGenVertexArrays(1, &gpu_data->vertex_attrib);
@@ -115,22 +119,22 @@ void ion::render::ConfigureData(std::shared_ptr<GPUData> gpu_data) {
                  desc.indices.data(), GL_STATIC_DRAW);
   }
   for (int i = 0; i < desc.pointers.size(); i++) {
-    auto &pointer_data = desc.pointers[i];
+    auto& pointer_data = desc.pointers[i];
     glVertexAttribPointer(i, pointer_data.size, GetTypeEnum(pointer_data.type),
-                          pointer_data.normalized, pointer_data.stride,
-                          pointer_data.pointer);
+                          static_cast<GLboolean>(pointer_data.normalized),
+                          pointer_data.stride, pointer_data.pointer);
     glEnableVertexAttribArray(i);
   }
   UnbindData();
 }
-void ion::render::DestroyData(std::shared_ptr<GPUData> data) {
+void ion::render::DestroyData(const std::shared_ptr<GPUData>& data) {
   glDeleteVertexArrays(1, &data->vertex_attrib);
   glDeleteBuffers(1, &data->vertex_buffer);
   if (data->element_enabled) {
     glDeleteBuffers(1, &data->element_buffer);
   }
 }
-void ion::render::BindData(std::shared_ptr<GPUData> data) {
+void ion::render::BindData(const std::shared_ptr<GPUData>& data) {
   glBindVertexArray(data->vertex_attrib);
   glBindBuffer(GL_ARRAY_BUFFER, data->vertex_buffer);
   if (data->element_enabled) {
@@ -143,28 +147,28 @@ void ion::render::UnbindData() {
   glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 
-unsigned int ion::render::ConfigureTexture(const TextureInfo &texture_info) {
+unsigned int ion::render::ConfigureTexture(const TextureInfo& texture_info) {
   unsigned int texture;
   glGenTextures(1, &texture);
   glBindTexture(GL_TEXTURE_2D, texture);
   if (texture_info.data) {
     GLenum format;
     switch (texture_info.nr_channels) {
-    case 1:
-      format = GL_RED;
-      break;
-    case 2:
-      format = GL_RG;
-      break;
-    case 3:
-      format = GL_RGB;
-      break;
-    case 4:
-      format = GL_RGBA;
-      break;
-    default:
-      format = GL_RGB;
-      break;
+      case 1:
+        format = GL_RED;
+        break;
+      case 2:
+        format = GL_RG;
+        break;
+      case 3:
+        format = GL_RGB;
+        break;
+      case 4:
+        format = GL_RGBA;
+        break;
+      default:
+        format = GL_RGB;
+        break;
     }
     glTexImage2D(GL_TEXTURE_2D, 0, format, texture_info.width,
                  texture_info.height, 0, format, GL_UNSIGNED_BYTE,
@@ -181,8 +185,8 @@ unsigned int ion::render::ConfigureTexture(const TextureInfo &texture_info) {
   return texture;
 }
 
-std::shared_ptr<Framebuffer>
-ion::render::CreateFramebuffer(const FramebufferInfo &info) {
+std::shared_ptr<Framebuffer> ion::render::CreateFramebuffer(
+    const FramebufferInfo& info) {
   auto framebuffer = std::make_shared<Framebuffer>();
   framebuffer->recreate_on_resize = info.recreate_on_resize;
   glGenFramebuffers(1, &framebuffer->framebuffer);
@@ -208,7 +212,7 @@ ion::render::CreateFramebuffer(const FramebufferInfo &info) {
   return framebuffer;
 }
 void ion::render::UpdateFramebuffers() {
-  for (auto &[framebuffer, name] : internal::framebuffers) {
+  for (auto& [framebuffer, name] : internal::framebuffers) {
     if (framebuffer->recreate_on_resize) {
       glBindTexture(GL_TEXTURE_2D, framebuffer->colorbuffer);
       glTexImage2D(
@@ -220,17 +224,18 @@ void ion::render::UpdateFramebuffers() {
     }
   }
 }
-void ion::render::BindFramebuffer(std::shared_ptr<Framebuffer> framebuffer) {
+void ion::render::BindFramebuffer(
+    const std::shared_ptr<Framebuffer>& framebuffer) {
   glBindFramebuffer(GL_FRAMEBUFFER, framebuffer->framebuffer);
   glViewport(0, 0,
              static_cast<int>(r_config.window_size.x) / r_config.render_scale,
              static_cast<int>(r_config.window_size.y) / r_config.render_scale);
 }
 void ion::render::UnbindFramebuffer() { glBindFramebuffer(GL_FRAMEBUFFER, 0); }
-void ion::render::DrawFramebuffer(std::shared_ptr<Framebuffer> framebuffer,
-                                  std::shared_ptr<Shader> shader,
-                                  std::shared_ptr<GPUData> quad,
-                                  std::shared_ptr<Framebuffer> final_buffer) {
+void ion::render::DrawFramebuffer(
+    const std::shared_ptr<Framebuffer>& framebuffer,
+    const std::shared_ptr<Shader>& shader, const std::shared_ptr<GPUData>& quad,
+    const std::shared_ptr<Framebuffer>& final_buffer) {
   if (final_buffer) {
     glBindFramebuffer(GL_FRAMEBUFFER, final_buffer->framebuffer);
     glViewport(
@@ -249,29 +254,30 @@ void ion::render::DrawFramebuffer(std::shared_ptr<Framebuffer> framebuffer,
   glBindTexture(GL_TEXTURE_2D, framebuffer->colorbuffer);
   shader->SetUniform("screen_texture", 0);
   if (quad->element_enabled) {
-    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr);
   } else {
     glDrawArrays(GL_TRIANGLES, 0, 6);
   }
   glEnable(GL_DEPTH_TEST);
   UnbindData();
 }
-const std::map<std::shared_ptr<Framebuffer>, std::string> &
+const std::map<std::shared_ptr<Framebuffer>, std::string>&
 ion::render::GetFramebuffers() {
   return internal::framebuffers;
 }
 
-void ion::render::BindTexture(std::shared_ptr<Texture> texture, int slot) {
+void ion::render::BindTexture(const std::shared_ptr<Texture>& texture,
+                              int slot) {
   glActiveTexture(GL_TEXTURE0 + slot);
   glBindTexture(GL_TEXTURE_2D, texture->texture);
 }
-void ion::render::BindTexture(std::shared_ptr<Framebuffer> framebuffer,
+void ion::render::BindTexture(const std::shared_ptr<Framebuffer>& framebuffer,
                               int slot) {
   glActiveTexture(GL_TEXTURE0 + slot);
   glBindTexture(GL_TEXTURE_2D, framebuffer->colorbuffer);
 }
 
-void ion::render::UseShader(std::shared_ptr<Shader> shader) {
+void ion::render::UseShader(const std::shared_ptr<Shader>& shader) {
   glUseProgram(shader->GetProgram());
 }
 void ion::render::DestroyShader(std::shared_ptr<Shader> shader) {
@@ -279,19 +285,20 @@ void ion::render::DestroyShader(std::shared_ptr<Shader> shader) {
   shader.reset();
 }
 
-void ion::render::DrawWorld(std::shared_ptr<World> world, RenderPass pass) {
-  for (auto &[entity_id, camera] : world->GetComponentSet<Camera>()) {
+void ion::render::DrawWorld(const std::shared_ptr<World>& world,
+                            RenderPass pass) {
+  for (auto& [entity_id, camera] : world->GetComponentSet<Camera>()) {
     glm::mat4 view =
         GetModelFromTransform(world->GetComponent<Transform>(entity_id));
     view = glm::translate(view, glm::vec3{0.0, 0.0, -3.0});
-    float ortho_scale = 10.0f;
+    float ortho_scale = 10.0F;
     auto projection = glm::ortho(
         -ortho_scale *
             (ion::render::GetWindowSize().x / ion::render::GetWindowSize().y),
         ortho_scale *
             (ion::render::GetWindowSize().x / ion::render::GetWindowSize().y),
-        -ortho_scale, ortho_scale, 0.1f, 100.0f);
-    for (auto &[entity_id, transform] : world->GetComponentSet<Transform>()) {
+        -ortho_scale, ortho_scale, 0.1F, 100.0F);
+    for (auto& [entity_id, transform] : world->GetComponentSet<Transform>()) {
       auto renderable = world->GetComponent<Renderable>(entity_id);
       if (renderable) {
         if (!renderable->shader || !renderable->data || !renderable->color ||
@@ -306,28 +313,28 @@ void ion::render::DrawWorld(std::shared_ptr<World> world, RenderPass pass) {
         renderable->shader->SetUniform("model",
                                        GetModelFromTransform(transform));
         glActiveTexture(GL_TEXTURE0);
-        if (pass == RENDER_PASS_COLOR) {
+        if (pass == kRenderPassColor) {
           glBindTexture(GL_TEXTURE_2D, renderable->color->texture);
-        } else if (pass == RENDER_PASS_NORMAL) {
+        } else if (pass == kRenderPassNormal) {
           glBindTexture(GL_TEXTURE_2D, renderable->normal->texture);
         }
         renderable->shader->SetUniform("sample", 0);
-        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr);
         UnbindData();
       }
     }
   }
 }
-void ion::render::RunPass(std::shared_ptr<Framebuffer> in,
-                          std::shared_ptr<Framebuffer> out,
-                          std::shared_ptr<Shader> shader,
-                          std::shared_ptr<GPUData> quad) {
-  BindFramebuffer(out);
+void ion::render::RunPass(std::shared_ptr<Framebuffer>& in,
+                          std::shared_ptr<Framebuffer>& out,
+                          const std::shared_ptr<Shader>& shader,
+                          const std::shared_ptr<GPUData>& quad) {
+  BindFramebuffer(std::move(out));
   shader->SetUniform("ION_PASS_IN", 0);
-  BindTexture(in, 0);
+  BindTexture(std::move(in), 0);
   BindData(quad);
   if (quad->element_enabled) {
-    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr);
   } else {
     glDrawArrays(GL_TRIANGLES, 0, 6);
   }
@@ -336,51 +343,50 @@ void ion::render::RunPass(std::shared_ptr<Framebuffer> in,
 
 void ion::render::Clear() {
   glClearColor(r_config.clear_color.r, r_config.clear_color.g,
-               r_config.clear_color.b, 1.0f);
+               r_config.clear_color.b, 1.0F);
   glClear(GL_COLOR_BUFFER_BIT);
 }
 void ion::render::Clear(glm::vec4 color) {
   glClearColor(color.r, color.g, color.b, color.a);
   glClear(GL_COLOR_BUFFER_BIT);
 }
-int ion::render::Render(std::shared_ptr<Framebuffer> color_fb,
-                        std::shared_ptr<Framebuffer> normal_fb,
-                        std::shared_ptr<GPUData> quad,
-                        std::shared_ptr<Shader> shader,
-                        std::shared_ptr<World> world) {
+int ion::render::Render(const std::shared_ptr<Framebuffer>& color,
+                        const std::shared_ptr<Framebuffer>& normal,
+                        std::shared_ptr<GPUData>& quad,
+                        const std::shared_ptr<Shader>& shader,
+                        const std::shared_ptr<World>& world) {
   shader->Use();
   glClear(GL_COLOR_BUFFER_BIT);
   glActiveTexture(GL_TEXTURE0);
-  glBindTexture(GL_TEXTURE_2D, color_fb->colorbuffer);
+  glBindTexture(GL_TEXTURE_2D, color->colorbuffer);
   shader->SetUniform("color_texture", 0);
   glActiveTexture(GL_TEXTURE1);
-  glBindTexture(GL_TEXTURE_2D, normal_fb->colorbuffer);
+  glBindTexture(GL_TEXTURE_2D, normal->colorbuffer);
   shader->SetUniform("normal_texture", 1);
   shader->SetUniform("light_count",
                      static_cast<int>(world->GetComponentSet<Light>().size()));
 
-  auto view = glm::mat4(1.0f);
-  float ortho_scale = 10.0f;
+  auto view = glm::mat4(1.0F);
+  float ortho_scale = 10.0F;
   auto projection =
       glm::ortho(-ortho_scale * (GetWindowSize().x / GetWindowSize().y),
                  ortho_scale * (GetWindowSize().x / GetWindowSize().y),
-                 -ortho_scale, ortho_scale, 0.1f, 100.0f);
-  for (auto &[id, camera] : world->GetComponentSet<Camera>()) {
+                 -ortho_scale, ortho_scale, 0.1F, 100.0F);
+  for (auto& [id, camera] : world->GetComponentSet<Camera>()) {
     view = GetModelFromTransform(world->GetComponent<Transform>(id));
     view = glm::translate(view, glm::vec3(0.0, 0.0, -3.0));
   }
 
   for (int i = 0; i < world->GetComponentSet<Light>().size(); i++) {
-    auto &[entity_id, light] =
+    auto& [entity_id, light] =
         *std::next(world->GetComponentSet<Light>().begin(), i);
     auto transform = world->GetComponent<Transform>(entity_id);
     glm::vec3 light_world_pos =
         glm::vec3(transform->position, transform->layer);
     glm::vec4 light_clip_pos =
-        projection * view * glm::vec4(light_world_pos, 1.0f);
+        projection * view * glm::vec4(light_world_pos, 1.0F);
     glm::vec2 light_texcoord =
-        ((glm::vec2(light_clip_pos) / light_clip_pos.w) + 1.0f) * 0.5f;
-    // TODO: Pack data into vec4s, reduce calls by half.
+        ((glm::vec2(light_clip_pos) / light_clip_pos.w) + 1.0F) * 0.5F;
     shader->SetUniform("lights[" + std::to_string(i) + "].type",
                        static_cast<int>(light->type));
     shader->SetUniform("lights[" + std::to_string(i) + "].position",
@@ -393,13 +399,13 @@ int ion::render::Render(std::shared_ptr<Framebuffer> color_fb,
     shader->SetUniform("lights[" + std::to_string(i) + "].volumetric_intensity",
                        light->volumetric_intensity);
   }
-  BindData(quad);
-  glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+  BindData(std::move(quad));
+  glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr);
   UnbindData();
   return 0;
 }
 int ion::render::Quit() {
-  for (auto &[framebuffer, name] : internal::framebuffers) {
+  for (auto& [framebuffer, name] : internal::framebuffers) {
     glDeleteFramebuffers(1, &framebuffer->framebuffer);
     glDeleteTextures(1, &framebuffer->colorbuffer);
   }

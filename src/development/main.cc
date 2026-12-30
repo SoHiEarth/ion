@@ -1,3 +1,9 @@
+#include <imgui.h>
+#include <imgui_stdlib.h>
+#include <tinyfiledialogs/tinyfiledialogs.h>
+
+#include <glm/gtc/type_ptr.hpp>
+
 #include "ion/assets.h"
 #include "ion/base_pipeline.h"
 #include "ion/development/gui.h"
@@ -9,12 +15,9 @@
 #include "ion/script.h"
 #include "ion/systems.h"
 #include "ion/world.h"
-#include <glm/gtc/type_ptr.hpp>
-#include <imgui.h>
-#include <imgui_stdlib.h>
-#include <tinyfiledialogs/tinyfiledialogs.h>
 
-static void Init() {
+namespace {
+void Init() {
   ion::render::Init();
   ion::gui::Init(ion::render::GetWindow());
   ION_GUI_PREP_CONTEXT();
@@ -22,14 +25,19 @@ static void Init() {
   ion::script::Init();
 }
 
-static void RegisterAllSystems() {
+void RegisterAllSystems() {
   ion::systems::RegisterSystem(
-      {"Script System", ion::systems::UpdatePhase::UPDATE,
-       ion::systems::UpdateCondition::WHEN_PLAYING, ion::script::Update});
+      {.name = "Script System",
+       .phase = ion::systems::UpdatePhase::kUpdate,
+       .condition = ion::systems::UpdateCondition::kWhenPlaying,
+       .function = ion::script::Update,});
   ion::systems::RegisterSystem(
-      {"Physics System", ion::systems::UpdatePhase::UPDATE,
-       ion::systems::UpdateCondition::WHEN_PLAYING, ion::physics::Update});
+      {.name = "Physics System",
+       .phase = ion::systems::UpdatePhase::kUpdate,
+       .condition = ion::systems::UpdateCondition::kWhenPlaying,
+       .function = ion::physics::Update,});
 }
+}  // namespace
 
 int main() {
   if (!ion::res::CheckApplicationStructure()) {
@@ -39,7 +47,7 @@ int main() {
   try {
     Init();
     RegisterAllSystems();
-  } catch (std::exception &e) {
+  } catch (std::exception& e) {
     ion::log::Error(std::format("Initialization failed: {}", e.what()));
     return -1;
   }
@@ -48,7 +56,7 @@ int main() {
 
   try {
     world = ion::gui::StartWindow();
-  } catch (std::exception &e) {
+  } catch (std::exception& e) {
     ion::log::Error(std::format("Start Window Error: {}", e.what()));
     return -1;
   }
@@ -61,20 +69,20 @@ int main() {
 
     while (!glfwWindowShouldClose(ion::render::GetWindow())) {
       glfwPollEvents();
-      ion::systems::UpdateSystems(world, ion::systems::UpdatePhase::PRE_UPDATE);
+      ion::systems::UpdateSystems(world, ion::systems::UpdatePhase::kPreUpdate);
       ion::gui::NewFrame();
       ion::dev::ui::RenderInspector(world, defaults, pipeline,
                                     pipeline_settings);
-      ion::systems::UpdateSystems(world, ion::systems::UpdatePhase::UPDATE);
+      ion::systems::UpdateSystems(world, ion::systems::UpdatePhase::kUpdate);
       pipeline.Render(world, pipeline_settings);
       ion::render::UnbindFramebuffer();
       ion::render::Clear();
       ion::gui::Render();
       ion::render::Present();
       ion::systems::UpdateSystems(world,
-                                  ion::systems::UpdatePhase::LATE_UPDATE);
+                                  ion::systems::UpdatePhase::kLateUpdate);
     }
-  } catch (std::exception &e) {
+  } catch (std::exception& e) {
     ion::log::Error(std::format("Runtime Error: {}", e.what()));
   }
 

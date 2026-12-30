@@ -1,59 +1,60 @@
 #include "ion/script.h"
-#include "ion/log.h"
+
 #include <Python.h>
+
 #include <filesystem>
 
+#include "ion/log.h"
+
 namespace ion::script::internal {
-ION_API bool python_initialized = false;
+bool python_initialized = false;
 }
 
+namespace {
 bool CheckPythonExists() {
   // If the "Lib" directory doesn't exist, Python is not properly set up
   // To fix this, set the PYTHONHOME environment variable to point to your
   // Python installation, or copy the "Lib" directory from your Python
   // installation to the directory the working directory.
-  if (!std::filesystem::exists("Lib")) {
-    return false;
-  }
-  return true;
+  return std::filesystem::exists("Lib");
 }
+}  // namespace
 
 void ion::script::internal::RunScript(
     std::string_view script, std::string_view func,
-    std::map<std::string, std::string> parameters) {
+    const std::map<std::string, std::string>& parameters) {
   if (!python_initialized) {
     return;
   }
-  auto pName = PyUnicode_DecodeFSDefault(script.data());
-  auto pModule = PyImport_Import(pName);
-  Py_DECREF(pName);
-  if (!pModule) {
+  auto* p_name = PyUnicode_DecodeFSDefault(script.data());
+  auto* p_module = PyImport_Import(p_name);
+  Py_DECREF(p_name);
+  if (!p_module) {
     PyErr_Print();
     return;
   }
-  auto pFunc = PyObject_GetAttrString(pModule, func.data());
-  if (pFunc && PyCallable_Check(pFunc)) {
-    PyObject *pDict = PyDict_New();
-    for (const auto &[key, value] : parameters) {
-      PyObject *pValue = PyUnicode_FromString(value.c_str());
-      PyDict_SetItemString(pDict, key.c_str(), pValue);
-      Py_DECREF(pValue);
+  auto* p_func = PyObject_GetAttrString(p_module, func.data());
+  if (p_func && PyCallable_Check(p_func)) {
+    PyObject* p_dict = PyDict_New();
+    for (const auto& [key, value] : parameters) {
+      PyObject* p_value = PyUnicode_FromString(value.c_str());
+      PyDict_SetItemString(p_dict, key.c_str(), p_value);
+      Py_DECREF(p_value);
     }
-    PyObject *pArgs = PyTuple_Pack(1, pDict);
-    Py_DECREF(pDict);
-    PyObject *pValue = PyObject_CallObject(pFunc, pArgs);
-    Py_DECREF(pArgs);
-    if (pValue != nullptr) {
-      Py_DECREF(pValue);
+    PyObject* p_args = PyTuple_Pack(1, p_dict);
+    Py_DECREF(p_dict);
+    PyObject* p_value = PyObject_CallObject(p_func, p_args);
+    Py_DECREF(p_args);
+    if (p_value != nullptr) {
+      Py_DECREF(p_value);
     } else {
       PyErr_Print();
     }
   } else {
-    if (PyErr_Occurred())
-      PyErr_Print();
+    if (PyErr_Occurred()) PyErr_Print();
   }
-  Py_XDECREF(pFunc);
-  Py_DECREF(pModule);
+  Py_XDECREF(p_func);
+  Py_DECREF(p_module);
 }
 
 void ion::script::Init() {
@@ -72,14 +73,14 @@ void ion::script::Quit() {
   Py_Finalize();
 }
 
-void ion::script::Update(std::shared_ptr<World> world) {
+void ion::script::Update(const std::shared_ptr<World>& world) {
   if (!internal::python_initialized) {
     return;
   }
   if (world->GetComponentSet<Script>().empty()) {
     return;
   }
-  for (auto &[entity, script] : world->GetComponentSet<Script>()) {
+  for (auto& [entity, script] : world->GetComponentSet<Script>()) {
     internal::RunScript(script->path, script->module_name, script->parameters);
   }
 }

@@ -1,15 +1,20 @@
-#pragma once
-#include "ion/world.h"
+#ifndef ION_DEVELOPMENT_START_WINDOW_H
+#define ION_DEVELOPMENT_START_WINDOW_H
+
 #include <memory>
+
+#include "ion/world.h"
 
 namespace ion {
 namespace gui {
 enum class STARTWINDOW_LATEFUNC {
-  UNSPECIFIED = 0,
-  NEW_WORLD_DIALOG = 1,
-  OPEN_WORLD_DIALOG = 2
+  kUnspecified = 0,
+  kNewWorldDialog = 1,
+  kOpenWorldDialog = 2,
 };
 
 std::shared_ptr<World> StartWindow();
-} // namespace gui
-} // namespace ion
+}  // namespace gui
+}  // namespace ion
+
+#endif  // ION_DEVELOPMENT_START_WINDOW_H

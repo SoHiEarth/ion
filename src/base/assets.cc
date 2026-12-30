@@ -1,119 +1,123 @@
 #include "ion/assets.h"
-#include "ion/development/gui.h"
-#include "ion/shader.h"
-#include "ion/texture.h"
+
+#include <imgui.h>
+#include <tinyfiledialogs/tinyfiledialogs.h>
+
 #include <filesystem>
 #include <format>
-#include <fstream>
-#include <imgui.h>
 #include <map>
 #include <pugixml.hpp>
-#include <tinyfiledialogs/tinyfiledialogs.h>
+#include <utility>
+
+#include "ion/component.h"
+#include "ion/physics.h"
+#include "ion/shader.h"
+#include "ion/texture.h"
 #define STB_IMAGE_IMPLEMENTATION
 #include "ion/gpu_data.h"
 #include "ion/id.h"
 #include "ion/log.h"
-#include "ion/physics.h"
 #include "ion/render.h"
 #include "ion/save_keys.h"
 #include "stb_image.h"
 
 namespace ion::res::internal {
-ION_API std::map<std::string, std::shared_ptr<Texture>> textures;
-ION_API std::map<std::string, std::shared_ptr<Shader>> shaders;
-ION_API std::map<std::string, std::shared_ptr<GPUData>> gpu_datas;
-ION_API std::map<std::string, std::shared_ptr<World>> worlds;
-ION_API std::map<std::string, std::shared_ptr<void>> custom_assets;
-ION_API std::filesystem::path project_root;
-} // namespace ion::res::internal
+std::map<std::string, std::shared_ptr<Texture>> textures;
+std::map<std::string, std::shared_ptr<Shader>> shaders;
+std::map<std::string, std::shared_ptr<GPUData>> gpu_datas;
+std::map<std::string, std::shared_ptr<World>> worlds;
+std::map<std::string, std::shared_ptr<void>> custom_assets;
+std::filesystem::path project_root;
+}  // namespace ion::res::internal
 
-static void ProcessWorldManifest(std::shared_ptr<World> world) {
+namespace {
+void ProcessWorldManifest(const std::shared_ptr<World>& world) {
   auto path = world->GetWorldPath();
   if (!std::filesystem::exists(path)) {
     throw std::runtime_error("World manifest does not exist: " + path.string());
   }
   auto doc = pugi::xml_document{};
   doc.load_file(path.c_str());
-  auto meta = doc.child(ION_SAVE_METADATA);
-  if (strcmp(meta.attribute(ION_SAVE_VERSION).as_string(), ION_BUILD_VERSION) !=
+  auto meta = doc.child(kIonSaveMetadata);
+  if (strcmp(meta.attribute(kIonSaveVersion).as_string(), ION_BUILD_VERSION) !=
       0) {
     ion::log::Warn(std::format("World version mismatch: expected {}, got {}",
                                ION_BUILD_VERSION,
-                               meta.attribute(ION_SAVE_VERSION).as_string()));
+                               meta.attribute(kIonSaveVersion).as_string()));
   }
-  auto root = doc.child(ION_SAVE_WORLD);
-  for (auto marker_node : root.children(ION_SAVE_MARKER_KEY)) {
-    auto id = marker_node.attribute(ION_SAVE_MARKER_ID).as_uint();
-    auto value = marker_node.attribute(ION_SAVE_MARKER_VAL).as_string();
+  auto root = doc.child(kIonSaveWorld);
+  for (auto marker_node : root.children(kIonSaveMarkerKey)) {
+    auto id = marker_node.attribute(kIonSaveMarkerId).as_uint();
+    const auto* value = marker_node.attribute(kIonSaveMarkerVal).as_string();
     world->GetMarkers().insert({id, value});
   }
-  for (auto component_node : root.children(ION_SAVE_COMPONENT_KEY)) {
+  for (auto component_node : root.children(kIonSaveComponentKey)) {
     auto type = std::string(
-        component_node.attribute(ION_SAVE_COMPONENT_TYPE).as_string());
-    auto id = component_node.attribute(ION_SAVE_ENTITY_ID).as_uint();
-    if (type == ION_SAVE_TRANSFORM_KEY) {
+        component_node.attribute(kIonSaveComponentType).as_string());
+    auto id = component_node.attribute(kIonSaveEntityId).as_uint();
+    if (type == kIonSaveTransformKey) {
       auto transform = world->NewComponent<Transform>(id);
-      auto transform_node = component_node.child(ION_SAVE_TRANSFORM_KEY);
+      auto transform_node = component_node.child(kIonSaveTransformKey);
       transform->position.x =
-          transform_node.attribute(ION_SAVE_TRANSFORM_POS_X).as_float();
+          transform_node.attribute(kIonSaveTransformPosX).as_float();
       transform->position.y =
-          transform_node.attribute(ION_SAVE_TRANSFORM_POS_Y).as_float();
-      transform->rotation =
-          transform_node.attribute(ION_SAVE_TRANSFORM_ROTATION)
-              .as_float(transform->rotation);
-      transform->scale.x = transform_node.attribute(ION_SAVE_TRANSFORM_SCALE_X)
+          transform_node.attribute(kIonSaveTransformPosY).as_float();
+      transform->rotation = transform_node.attribute(kIonSaveTransformRotation)
+                                .as_float(transform->rotation);
+      transform->scale.x = transform_node.attribute(kIonSaveTransformScaleX)
                                .as_float(transform->scale.x);
-      transform->scale.y = transform_node.attribute(ION_SAVE_TRANSFORM_SCALE_Y)
+      transform->scale.y = transform_node.attribute(kIonSaveTransformScaleY)
                                .as_float(transform->scale.y);
-    } else if (type == ION_SAVE_RENDERABLE_KEY) {
+    } else if (type == kIonSaveRenderableKey) {
       auto renderable = world->NewComponent<Renderable>(id);
-      auto renderable_node = component_node.child(ION_SAVE_RENDERABLE_KEY);
+      auto renderable_node = component_node.child(kIonSaveRenderableKey);
       renderable->color = ion::res::LoadAsset<Texture>(
-          renderable_node.attribute(ION_SAVE_RENDERABLE_COLOR).as_string());
+          renderable_node.attribute(kIonSaveRenderableColor).as_string());
       renderable->normal = ion::res::LoadAsset<Texture>(
-          renderable_node.attribute(ION_SAVE_RENDERABLE_NORMAL).as_string());
+          renderable_node.attribute(kIonSaveRenderableNormal).as_string());
       renderable->shader = ion::res::LoadAsset<Shader>(
-          renderable_node.attribute(ION_SAVE_RENDERABLE_SHADER).as_string());
+          renderable_node.attribute(kIonSaveRenderableShader).as_string());
       renderable->data = ion::res::LoadAsset<GPUData>(
-          renderable_node.attribute(ION_SAVE_RENDERABLE_GPU_DATA).as_string());
-    } else if (type == ION_SAVE_PHYSICS_BODY_KEY) {
+          renderable_node.attribute(kIonSaveRenderableGpuData).as_string());
+    } else if (type == kIonSavePhysicsBodyKey) {
       auto physics_body = world->NewComponent<PhysicsBody>(id);
-      auto physics_node = component_node.child(ION_SAVE_PHYSICS_BODY_KEY);
+      auto physics_node = component_node.child(kIonSavePhysicsBodyKey);
       physics_body->body_id =
           ion::physics::CreateBody(world->GetComponent<Transform>(id));
-    } else if (type == ION_SAVE_LIGHT_KEY) {
+    } else if (type == kIonSaveLightKey) {
       auto light = world->NewComponent<Light>(id);
-      auto light_node = component_node.child(ION_SAVE_LIGHT_KEY);
+      auto light_node = component_node.child(kIonSaveLightKey);
       light->type = static_cast<LightType>(
-          light_node.attribute(ION_SAVE_LIGHT_TYPE).as_int());
-      light->intensity = light_node.attribute(ION_SAVE_LIGHT_INTENSITY)
+          light_node.attribute(kIonSaveLightType).as_int());
+      light->intensity = light_node.attribute(kIonSaveLightIntensity)
                              .as_float(light->intensity);
-      light->radial_falloff =
-          light_node.attribute(ION_SAVE_LIGHT_RADIAL_FALLOFF)
-              .as_float(light->radial_falloff);
+      light->radial_falloff = light_node.attribute(kIonSaveLightRadialFalloff)
+                                  .as_float(light->radial_falloff);
       light->volumetric_intensity =
-          light_node.attribute(ION_SAVE_LIGHT_VOLUMETRIC_INTENSITY)
+          light_node.attribute(kIonSaveLightVolumetricIntensity)
               .as_float(light->volumetric_intensity);
       light->color.r =
-          light_node.attribute(ION_SAVE_LIGHT_COLOR_R).as_float(light->color.r);
+          light_node.attribute(kIonSaveLightColorR).as_float(light->color.r);
       light->color.g =
-          light_node.attribute(ION_SAVE_LIGHT_COLOR_G).as_float(light->color.g);
+          light_node.attribute(kIonSaveLightColorG).as_float(light->color.g);
       light->color.b =
-          light_node.attribute(ION_SAVE_LIGHT_COLOR_B).as_float(light->color.b);
-    } else if (type == ION_SAVE_CAMERA_KEY) {
+          light_node.attribute(kIonSaveLightColorB).as_float(light->color.b);
+    } else if (type == kIonSaveCameraKey) {
       auto camera = world->NewComponent<Camera>(id);
     }
   }
 }
-static DataType StringToDataType(std::string_view str) {
-  static const std::map<std::string, DataType> type_map = {
-      {"INT", DataType::INT},
-      {"UINT", DataType::UNSIGNED_INT},
-      {"FLOAT", DataType::FLOAT}};
-  auto it = type_map.find(str.data());
-  return it != type_map.end() ? it->second : DataType::FLOAT;
+
+DataType StringToDataType(std::string_view str) {
+  static const std::map<std::string, DataType> kTypeMap = {
+      {"INT", DataType::kInt},
+      {"UINT", DataType::kUnsignedInt},
+      {"FLOAT", DataType::kFloat},};
+  auto it = kTypeMap.find(str.data());
+  return it != kTypeMap.end() ? it->second : DataType::kFloat;
 }
-static DataDescriptor LoadGPUDataManifest(std::filesystem::path path) {
+
+DataDescriptor LoadGPUDataManifest(const std::filesystem::path& path) {
   if (!std::filesystem::exists(path)) {
     ion::log::Error(
         std::format("GPUData manifest does not exist: {}", path.string()));
@@ -130,7 +134,7 @@ static DataDescriptor LoadGPUDataManifest(std::filesystem::path path) {
     pointer.normalized = pointer_node.attribute("normalized").as_bool();
     pointer.stride =
         static_cast<size_t>(pointer_node.attribute("stride").as_ullong());
-    pointer.pointer = reinterpret_cast<const void *>(
+    pointer.pointer = reinterpret_cast<const void*>(
         pointer_node.attribute("pointer").as_ullong());
     descriptor.pointers.push_back(pointer);
   }
@@ -143,16 +147,17 @@ static DataDescriptor LoadGPUDataManifest(std::filesystem::path path) {
   }
   return descriptor;
 }
+}  // namespace
 
-ION_API bool ion::res::CheckApplicationStructure() {
+bool ion::res::CheckApplicationStructure() {
   if (!std::filesystem::exists("assets")) {
     ion::log::Info("Assets directory does not exist, locate it? (y/n): ");
     auto response = getchar();
     if (response == 'y') {
-      auto dir = tinyfd_selectFolderDialog("Select Assets Directory", nullptr);
+      auto* dir = tinyfd_selectFolderDialog("Select Assets Directory", nullptr);
       if (std::filesystem::exists({dir})) {
         std::filesystem::create_directory("assets");
-        for (const auto &entry : std::filesystem::directory_iterator(dir)) {
+        for (const auto& entry : std::filesystem::directory_iterator(dir)) {
           if (entry.is_directory()) {
             std::filesystem::create_directory("assets" /
                                               entry.path().filename());
@@ -171,16 +176,16 @@ ION_API bool ion::res::CheckApplicationStructure() {
   }
   return true;
 }
-ION_API void ion::res::SetProjectRoot(std::filesystem::path path) {
-  internal::project_root = path;
+void ion::res::SetProjectRoot(std::filesystem::path path) {
+  internal::project_root = std::move(std::move(path));
 }
-ION_API std::filesystem::path ion::res::GetProjectRoot() {
+std::filesystem::path ion::res::GetProjectRoot() {
   return internal::project_root;
 }
 
 template <>
-ION_API std::shared_ptr<World>
-ion::res::CreateAsset<World>(std::filesystem::path path) {
+std::shared_ptr<World> ion::res::CreateAsset<World>(
+    const std::filesystem::path& path) {
   if (std::filesystem::exists(path)) {
     ion::log::Warn(
         std::format("World already exists at path: {}", path.string()));
@@ -198,88 +203,86 @@ ion::res::CreateAsset<World>(std::filesystem::path path) {
   return world;
 }
 template <>
-ION_API void ion::res::SaveAsset(std::filesystem::path path,
-                                 std::shared_ptr<World> asset) {
+void ion::res::SaveAsset(const std::filesystem::path& path,
+                         const std::shared_ptr<World>& asset) {
   auto doc = pugi::xml_document();
-  auto declaration = doc.append_child(ION_SAVE_METADATA);
-  declaration.append_attribute(ION_SAVE_VERSION) = ION_BUILD_VERSION;
-  auto root = doc.append_child(ION_SAVE_WORLD);
-  for (const auto &[entity_id, marker_name] : asset->GetMarkers()) {
-    auto marker_node = root.append_child(ION_SAVE_MARKER_KEY);
-    marker_node.append_attribute(ION_SAVE_MARKER_ID) = entity_id;
-    marker_node.append_attribute(ION_SAVE_MARKER_VAL) = marker_name.c_str();
+  auto declaration = doc.append_child(kIonSaveMetadata);
+  declaration.append_attribute(kIonSaveVersion) = ION_BUILD_VERSION;
+  auto root = doc.append_child(kIonSaveWorld);
+  for (const auto& [entity_id, marker_name] : asset->GetMarkers()) {
+    auto marker_node = root.append_child(kIonSaveMarkerKey);
+    marker_node.append_attribute(kIonSaveMarkerId) = entity_id;
+    marker_node.append_attribute(kIonSaveMarkerVal) = marker_name.c_str();
   }
-  for (const auto &[entity_id, transform] :
+  for (const auto& [entity_id, transform] :
        asset->GetComponentSet<Transform>()) {
-    auto component_node = root.append_child(ION_SAVE_COMPONENT_KEY);
-    component_node.append_attribute(ION_SAVE_COMPONENT_TYPE) =
-        ION_SAVE_TRANSFORM_KEY;
-    component_node.append_attribute(ION_SAVE_ENTITY_ID) = entity_id;
-    auto transform_node = component_node.append_child(ION_SAVE_TRANSFORM_KEY);
-    transform_node.append_attribute(ION_SAVE_TRANSFORM_POS_X) =
+    auto component_node = root.append_child(kIonSaveComponentKey);
+    component_node.append_attribute(kIonSaveComponentType) =
+        kIonSaveTransformKey;
+    component_node.append_attribute(kIonSaveEntityId) = entity_id;
+    auto transform_node = component_node.append_child(kIonSaveTransformKey);
+    transform_node.append_attribute(kIonSaveTransformPosX) =
         transform->position.x;
-    transform_node.append_attribute(ION_SAVE_TRANSFORM_POS_Y) =
+    transform_node.append_attribute(kIonSaveTransformPosY) =
         transform->position.y;
-    transform_node.append_attribute(ION_SAVE_TRANSFORM_ROTATION) =
+    transform_node.append_attribute(kIonSaveTransformRotation) =
         transform->rotation;
-    transform_node.append_attribute(ION_SAVE_TRANSFORM_SCALE_X) =
+    transform_node.append_attribute(kIonSaveTransformScaleX) =
         transform->scale.x;
-    transform_node.append_attribute(ION_SAVE_TRANSFORM_SCALE_Y) =
+    transform_node.append_attribute(kIonSaveTransformScaleY) =
         transform->scale.y;
   }
-  for (const auto &[entity_id, renderable] :
+  for (const auto& [entity_id, renderable] :
        asset->GetComponentSet<Renderable>()) {
-    auto component_node = root.append_child(ION_SAVE_COMPONENT_KEY);
-    component_node.append_attribute(ION_SAVE_COMPONENT_TYPE) =
-        ION_SAVE_RENDERABLE_KEY;
-    component_node.append_attribute(ION_SAVE_ENTITY_ID) = entity_id;
-    auto renderable_node = component_node.append_child(ION_SAVE_RENDERABLE_KEY);
-    renderable_node.append_attribute(ION_SAVE_RENDERABLE_COLOR) =
+    auto component_node = root.append_child(kIonSaveComponentKey);
+    component_node.append_attribute(kIonSaveComponentType) =
+        kIonSaveRenderableKey;
+    component_node.append_attribute(kIonSaveEntityId) = entity_id;
+    auto renderable_node = component_node.append_child(kIonSaveRenderableKey);
+    renderable_node.append_attribute(kIonSaveRenderableColor) =
         renderable->color->GetID().c_str();
-    renderable_node.append_attribute(ION_SAVE_RENDERABLE_NORMAL) =
+    renderable_node.append_attribute(kIonSaveRenderableNormal) =
         renderable->normal->GetID().c_str();
-    renderable_node.append_attribute(ION_SAVE_RENDERABLE_SHADER) =
+    renderable_node.append_attribute(kIonSaveRenderableShader) =
         renderable->shader->GetID().c_str();
-    renderable_node.append_attribute(ION_SAVE_RENDERABLE_GPU_DATA) =
+    renderable_node.append_attribute(kIonSaveRenderableGpuData) =
         renderable->data->GetID().c_str();
   }
-  for (const auto &[entity_id, physics_body] :
+  for (const auto& [entity_id, physics_body] :
        asset->GetComponentSet<PhysicsBody>()) {
-    auto component_node = root.append_child(ION_SAVE_COMPONENT_KEY);
-    component_node.append_attribute(ION_SAVE_COMPONENT_TYPE) =
-        ION_SAVE_PHYSICS_BODY_KEY;
-    component_node.append_attribute(ION_SAVE_ENTITY_ID) = entity_id;
-    auto physics_node = component_node.append_child(ION_SAVE_PHYSICS_BODY_KEY);
+    auto component_node = root.append_child(kIonSaveComponentKey);
+    component_node.append_attribute(kIonSaveComponentType) =
+        kIonSavePhysicsBodyKey;
+    component_node.append_attribute(kIonSaveEntityId) = entity_id;
+    auto physics_node = component_node.append_child(kIonSavePhysicsBodyKey);
   }
-  for (const auto &[entity_id, light] : asset->GetComponentSet<Light>()) {
-    auto component_node = root.append_child(ION_SAVE_COMPONENT_KEY);
-    component_node.append_attribute(ION_SAVE_COMPONENT_TYPE) =
-        ION_SAVE_LIGHT_KEY;
-    component_node.append_attribute(ION_SAVE_ENTITY_ID) = entity_id;
-    auto light_node = component_node.append_child(ION_SAVE_LIGHT_KEY);
-    light_node.append_attribute(ION_SAVE_LIGHT_COLOR_R) = light->color.r;
-    light_node.append_attribute(ION_SAVE_LIGHT_COLOR_G) = light->color.g;
-    light_node.append_attribute(ION_SAVE_LIGHT_COLOR_B) = light->color.b;
-    light_node.append_attribute(ION_SAVE_LIGHT_TYPE) =
+  for (const auto& [entity_id, light] : asset->GetComponentSet<Light>()) {
+    auto component_node = root.append_child(kIonSaveComponentKey);
+    component_node.append_attribute(kIonSaveComponentType) = kIonSaveLightKey;
+    component_node.append_attribute(kIonSaveEntityId) = entity_id;
+    auto light_node = component_node.append_child(kIonSaveLightKey);
+    light_node.append_attribute(kIonSaveLightColorR) = light->color.r;
+    light_node.append_attribute(kIonSaveLightColorG) = light->color.g;
+    light_node.append_attribute(kIonSaveLightColorB) = light->color.b;
+    light_node.append_attribute(kIonSaveLightType) =
         static_cast<int>(light->type);
-    light_node.append_attribute(ION_SAVE_LIGHT_INTENSITY) = light->intensity;
-    light_node.append_attribute(ION_SAVE_LIGHT_RADIAL_FALLOFF) =
+    light_node.append_attribute(kIonSaveLightIntensity) = light->intensity;
+    light_node.append_attribute(kIonSaveLightRadialFalloff) =
         light->radial_falloff;
-    light_node.append_attribute(ION_SAVE_LIGHT_VOLUMETRIC_INTENSITY) =
+    light_node.append_attribute(kIonSaveLightVolumetricIntensity) =
         light->volumetric_intensity;
   }
-  for (const auto &[entity_id, camera] : asset->GetComponentSet<Camera>()) {
-    auto component_node = root.append_child(ION_SAVE_COMPONENT_KEY);
-    component_node.append_attribute(ION_SAVE_COMPONENT_TYPE) =
-        ION_SAVE_CAMERA_KEY;
-    component_node.append_attribute(ION_SAVE_ENTITY_ID) = entity_id;
-    auto camera_node = component_node.append_child(ION_SAVE_CAMERA_KEY);
+  for (const auto& [entity_id, camera] : asset->GetComponentSet<Camera>()) {
+    auto component_node = root.append_child(kIonSaveComponentKey);
+    component_node.append_attribute(kIonSaveComponentType) = kIonSaveCameraKey;
+    component_node.append_attribute(kIonSaveEntityId) = entity_id;
+    auto camera_node = component_node.append_child(kIonSaveCameraKey);
   }
   doc.save_file(path.c_str());
 }
 template <>
-ION_API std::shared_ptr<World>
-ion::res::LoadAsset<World>(std::filesystem::path path, bool is_hash) {
+std::shared_ptr<World> ion::res::LoadAsset<World>(
+    const std::filesystem::path& path, bool is_hash) {
   SetProjectRoot(path.parent_path() / "assets");
   if (!std::filesystem::exists(path.parent_path() / "assets")) {
     std::filesystem::create_directory(path.parent_path() / "assets");
@@ -295,8 +298,8 @@ ion::res::LoadAsset<World>(std::filesystem::path path, bool is_hash) {
   return world;
 }
 template <>
-ION_API std::shared_ptr<Texture>
-ion::res::LoadAsset<Texture>(std::filesystem::path source_path, bool is_hash) {
+std::shared_ptr<Texture> ion::res::LoadAsset<Texture>(
+    const std::filesystem::path& source_path, bool is_hash) {
   std::string id;
   if (!is_hash) {
     if (!std::filesystem::exists(source_path)) {
@@ -318,7 +321,7 @@ ion::res::LoadAsset<Texture>(std::filesystem::path source_path, bool is_hash) {
   if (!info.data) {
     ion::log::Error(
         std::format("Failed to load texture image: Path: %s, Reason: {}",
-                    imported_path.string().c_str(), stbi_failure_reason()));
+                    imported_path.string(), stbi_failure_reason()));
     return nullptr;
   }
   auto texture = std::make_shared<Texture>(imported_path, id);
@@ -328,8 +331,8 @@ ion::res::LoadAsset<Texture>(std::filesystem::path source_path, bool is_hash) {
   return texture;
 }
 template <>
-ION_API std::shared_ptr<Shader>
-ion::res::LoadAsset<Shader>(std::filesystem::path source_path, bool is_hash) {
+std::shared_ptr<Shader> ion::res::LoadAsset<Shader>(
+    const std::filesystem::path& source_path, bool is_hash) {
   std::string id;
   if (!is_hash) {
     if (!std::filesystem::exists(source_path)) {
@@ -361,65 +364,69 @@ ion::res::LoadAsset<Shader>(std::filesystem::path source_path, bool is_hash) {
   return shader;
 }
 template <>
-ION_API std::shared_ptr<GPUData>
-ion::res::LoadAsset<GPUData>(std::filesystem::path path, bool is_hash) {
+std::shared_ptr<GPUData> ion::res::LoadAsset<GPUData>(
+    const std::filesystem::path& path, bool is_hash) {
+  auto asset_path = path;
   if (!is_hash) {
-    if (!std::filesystem::exists(path)) {
-      ion::log::Error(
-          std::format("GPUData manifest does not exist: {}", path.string()));
+    if (!std::filesystem::exists(asset_path)) {
+      ion::log::Error(std::format("GPUData manifest does not exist: {}",
+                                  asset_path.string()));
       return nullptr;
     }
-    auto id = ion::id::GenerateHashFromString(path.string());
+    auto id = ion::id::GenerateHashFromString(asset_path.string());
     if (!std::filesystem::exists(GetProjectRoot() / id)) {
       ion::log::Info(std::format("Copying asset from {} as {}",
-                                 std::filesystem::absolute(path).string(), id));
+                                 std::filesystem::absolute(asset_path).string(),
+                                 id));
       std::filesystem::copy_file(
-          std::filesystem::absolute(path), GetProjectRoot() / id,
+          std::filesystem::absolute(asset_path), GetProjectRoot() / id,
           std::filesystem::copy_options::update_existing);
     }
-    path = GetProjectRoot() / id;
-    auto gpu_data = std::make_shared<GPUData>(LoadGPUDataManifest(path), id);
+    asset_path = GetProjectRoot() / id;
+    auto gpu_data =
+        std::make_shared<GPUData>(LoadGPUDataManifest(asset_path), id);
     ion::render::ConfigureData(gpu_data);
     internal::gpu_datas.insert({id, gpu_data});
     return gpu_data;
   }
   auto gpu_data = std::make_shared<GPUData>(
-      LoadGPUDataManifest(GetProjectRoot() / path), path.filename().string());
+      LoadGPUDataManifest(GetProjectRoot() / asset_path),
+      asset_path.filename().string());
   ion::render::ConfigureData(gpu_data);
-  internal::gpu_datas.insert({path.filename().string(), gpu_data});
+  internal::gpu_datas.insert({asset_path.filename().string(), gpu_data});
   return gpu_data;
 }
 template <>
-ION_API void ion::res::SaveAsset(std::filesystem::path path,
-                                 std::shared_ptr<GPUData> asset) {
+void ion::res::SaveAsset(const std::filesystem::path& path,
+                         const std::shared_ptr<GPUData>& asset) {
   auto doc = pugi::xml_document();
   auto root = doc.append_child("GPUData");
   root.append_attribute("element_enabled") = asset->element_enabled;
-  for (const auto &pointer : asset->GetDescriptor().pointers) {
+  for (const auto& pointer : asset->GetDescriptor().pointers) {
     auto pointer_node = root.append_child("AttributePointer");
     pointer_node.append_attribute("size") = pointer.size;
     std::string type_str;
-    if (pointer.type == DataType::INT) {
+    if (pointer.type == DataType::kInt) {
       type_str = "INT";
-    } else if (pointer.type == DataType::UNSIGNED_INT) {
+    } else if (pointer.type == DataType::kUnsignedInt) {
       type_str = "UINT";
-    } else if (pointer.type == DataType::FLOAT) {
+    } else if (pointer.type == DataType::kFloat) {
       type_str = "FLOAT";
     }
     pointer_node.append_attribute("type") = type_str.c_str();
     pointer_node.append_attribute("normalized") = pointer.normalized;
     pointer_node.append_attribute("stride") =
-        static_cast<unsigned long long>(pointer.stride);
+        static_cast<u_int64_t>(pointer.stride);
     pointer_node.append_attribute("pointer") =
-        reinterpret_cast<unsigned long long>(pointer.pointer);
+        reinterpret_cast<u_int64_t>(pointer.pointer);
   }
   auto vertices_node = root.append_child("vertices");
-  for (const auto &vertex : asset->GetDescriptor().vertices) {
+  for (const auto& vertex : asset->GetDescriptor().vertices) {
     auto vertex_node = vertices_node.append_child("vertex");
     vertex_node.append_attribute("val") = vertex;
   }
   auto indices_node = root.append_child("indices");
-  for (const auto &index : asset->GetDescriptor().indices) {
+  for (const auto& index : asset->GetDescriptor().indices) {
     auto index_node = indices_node.append_child("index");
     index_node.append_attribute("val") = index;
   }

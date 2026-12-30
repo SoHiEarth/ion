@@ -1,9 +1,11 @@
-#pragma once
-#include "exports.h"
-#include "world.h"
+#ifndef ION_BASE_ASSETS_H
+#define ION_BASE_ASSETS_H
+
 #include <map>
 #include <memory>
 #include <string>
+
+#include "world.h"
 
 struct Texture;
 struct Shader;
@@ -11,61 +13,65 @@ struct Shader;
 namespace ion {
 namespace res {
 namespace internal {
-ION_API extern std::map<std::string, std::shared_ptr<Texture>> textures;
-ION_API extern std::map<std::string, std::shared_ptr<Shader>> shaders;
-ION_API extern std::map<std::string, std::shared_ptr<GPUData>> gpu_datas;
-ION_API extern std::map<std::string, std::shared_ptr<World>> worlds;
-ION_API extern std::map<std::string, std::shared_ptr<void>> custom_assets;
-ION_API extern std::filesystem::path project_root;
-} // namespace internal
-inline std::map<std::string, std::shared_ptr<Texture>> &GetTextures() {
+extern std::map<std::string, std::shared_ptr<Texture>> textures;
+extern std::map<std::string, std::shared_ptr<Shader>> shaders;
+extern std::map<std::string, std::shared_ptr<GPUData>> gpu_datas;
+extern std::map<std::string, std::shared_ptr<World>> worlds;
+extern std::map<std::string, std::shared_ptr<void>> custom_assets;
+extern std::filesystem::path project_root;
+}  // namespace internal
+inline std::map<std::string, std::shared_ptr<Texture>>& GetTextures() {
   return internal::textures;
 }
-inline std::map<std::string, std::shared_ptr<Shader>> &GetShaders() {
+inline std::map<std::string, std::shared_ptr<Shader>>& GetShaders() {
   return internal::shaders;
 }
-inline std::map<std::string, std::shared_ptr<GPUData>> &GetGPUData() {
+inline std::map<std::string, std::shared_ptr<GPUData>>& GetGPUData() {
   return internal::gpu_datas;
 }
-inline std::map<std::string, std::shared_ptr<World>> &GetWorlds() {
+inline std::map<std::string, std::shared_ptr<World>>& GetWorlds() {
   return internal::worlds;
 }
-inline std::map<std::string, std::shared_ptr<void>> &GetCustomAssets() {
+inline std::map<std::string, std::shared_ptr<void>>& GetCustomAssets() {
   return internal::custom_assets;
 }
 
-ION_API bool CheckApplicationStructure();
-ION_API void SetProjectRoot(std::filesystem::path path);
-ION_API std::filesystem::path GetProjectRoot();
+bool CheckApplicationStructure();
+void SetProjectRoot(std::filesystem::path path);
+std::filesystem::path GetProjectRoot();
 
 template <typename T>
-ION_API std::shared_ptr<T> CreateAsset(std::filesystem::path path);
+std::shared_ptr<T> CreateAsset(const std::filesystem::path& path);
 template <typename T>
-ION_API void SaveAsset(std::filesystem::path path, std::shared_ptr<T> asset);
+void SaveAsset(const std::filesystem::path& path,
+               const std::shared_ptr<T>& asset);
 template <typename T>
-ION_API std::shared_ptr<T> LoadAsset(std::filesystem::path path,
-                                     bool is_hash = true);
-template <typename T> ION_API void DestroyAsset(std::shared_ptr<T> asset);
+std::shared_ptr<T> LoadAsset(const std::filesystem::path& path,
+                             bool is_hash = true);
+template <typename T>
+void DestroyAsset(std::shared_ptr<T> asset);
 
 template <>
-ION_API std::shared_ptr<World> CreateAsset<World>(std::filesystem::path path);
+std::shared_ptr<World> CreateAsset<World>(const std::filesystem::path& path);
 template <>
-ION_API void SaveAsset<World>(std::filesystem::path path,
-                              std::shared_ptr<World> asset);
+void SaveAsset<World>(const std::filesystem::path& path,
+                      const std::shared_ptr<World>& asset);
 template <>
-ION_API std::shared_ptr<World> LoadAsset<World>(std::filesystem::path path,
-                                                bool is_hash);
+std::shared_ptr<World> LoadAsset<World>(const std::filesystem::path& path,
+                                        bool is_hash);
 template <>
-ION_API std::shared_ptr<Texture> LoadAsset<Texture>(std::filesystem::path path,
-                                                    bool is_hash);
+std::shared_ptr<Texture> LoadAsset<Texture>(const std::filesystem::path& path,
+                                            bool is_hash);
 template <>
-ION_API std::shared_ptr<Shader> LoadAsset<Shader>(std::filesystem::path path,
-                                                  bool is_hash);
+std::shared_ptr<Shader> LoadAsset<Shader>(const std::filesystem::path& path,
+                                          bool is_hash);
 template <>
-ION_API std::shared_ptr<GPUData> LoadAsset<GPUData>(std::filesystem::path path,
-                                                    bool is_hash);
+std::shared_ptr<GPUData> LoadAsset<GPUData>(const std::filesystem::path& path,
+                                            bool is_hash);
 template <>
-ION_API void SaveAsset<GPUData>(std::filesystem::path path,
-                                std::shared_ptr<GPUData> asset);
-} // namespace res
-} // namespace ion
+void SaveAsset<GPUData>(const std::filesystem::path& path,
+                        const std::shared_ptr<GPUData>& asset);
+}  // namespace res
+}  // namespace ion
+
+#endif  // ION_BASE_ASSETS_H

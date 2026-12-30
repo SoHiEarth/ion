@@ -1,10 +1,12 @@
 #include "ion/physics.h"
-#include "ion/log.h"
+
 #include <box2d/box2d.h>
 
+#include "ion/log.h"
+
 namespace ion::physics::internal {
-ION_API b2WorldId world = b2WorldId{};
-} // namespace ion::physics::internal
+b2WorldId world = b2WorldId{};
+}  // namespace ion::physics::internal
 
 b2WorldId ion::physics::GetWorld() { return internal::world; }
 
@@ -14,9 +16,9 @@ void ion::physics::Init() {
   internal::world = b2CreateWorld(&world_def);
 }
 
-void ion::physics::Update(std::shared_ptr<World> &world) {
+void ion::physics::Update(std::shared_ptr<World>& world) {
   // Before update. Sync transforms --> physics bodies.
-  for (auto &[entity, physics_body] : world->GetComponentSet<PhysicsBody>()) {
+  for (auto& [entity, physics_body] : world->GetComponentSet<PhysicsBody>()) {
     if (physics_body->enabled && b2Body_IsValid(physics_body->body_id)) {
       auto transform = world->GetComponent<Transform>(entity);
       if (transform) {
@@ -38,9 +40,9 @@ void ion::physics::Update(std::shared_ptr<World> &world) {
       }
     }
   }
-  b2World_Step(internal::world, 1.0f / 60.0f, 4);
+  b2World_Step(internal::world, 1.0F / 60.0F, 4);
   // After update. Sync physics bodies --> transforms.
-  for (auto &[entity, physics_body] : world->GetComponentSet<PhysicsBody>()) {
+  for (auto& [entity, physics_body] : world->GetComponentSet<PhysicsBody>()) {
     if (physics_body->enabled && b2Body_IsValid(physics_body->body_id)) {
       auto transform = world->GetComponent<Transform>(entity);
       if (transform) {
@@ -57,14 +59,13 @@ void ion::physics::Update(std::shared_ptr<World> &world) {
     if (physics_body->enabled && !b2Body_IsAwake(physics_body->body_id)) {
       b2Body_SetAwake(physics_body->body_id, true);
     }
-    if (physics_body->enabled == false &&
-        b2Body_IsAwake(physics_body->body_id)) {
+    if (!physics_body->enabled && b2Body_IsAwake(physics_body->body_id)) {
       b2Body_SetAwake(physics_body->body_id, false);
     }
   }
 }
 
-b2BodyId ion::physics::CreateBody(const std::shared_ptr<Transform> &transform) {
+b2BodyId ion::physics::CreateBody(const std::shared_ptr<Transform>& transform) {
   b2BodyDef body_def = b2DefaultBodyDef();
   body_def.type = b2_dynamicBody;
   body_def.position = b2Vec2(transform->position.x, transform->position.y);

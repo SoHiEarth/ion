@@ -1,4 +1,6 @@
-#pragma once
+#ifndef ION_BASE_BASE_PIPELINE_H
+#define ION_BASE_BASE_PIPELINE_H
+
 #include <memory>
 struct Framebuffer;
 struct Shader;
@@ -18,7 +20,7 @@ struct BasePipeline {
   std::shared_ptr<Framebuffer> bloom_buffer;
   std::shared_ptr<Framebuffer> bloom_buffer_2;
 
-	std::shared_ptr<Framebuffer> output_buffer;
+  std::shared_ptr<Framebuffer> output_buffer;
 
   std::shared_ptr<Shader> deferred_shader;
   std::shared_ptr<Shader> screen_shader;
@@ -29,6 +31,9 @@ struct BasePipeline {
 
   std::shared_ptr<GPUData> screen_data;
 
-  void Render(std::shared_ptr<World> world, const PipelineSettings &settings);
+  void Render(const std::shared_ptr<World>& world,
+              const PipelineSettings& settings);
   BasePipeline();
 };
+
+#endif  // ION_BASE_BASE_PIPELINE_H

@@ -1,35 +1,38 @@
-#pragma once
-constexpr const char *ION_SAVE_METADATA = "meta";
-constexpr const char *ION_SAVE_VERSION = "version";
-constexpr const char *ION_SAVE_WORLD = "world";
-constexpr const char *ION_SAVE_MARKER_KEY = "marker";
-constexpr const char *ION_SAVE_MARKER_ID = "id";
-constexpr const char *ION_SAVE_MARKER_VAL = "val";
-constexpr const char *ION_SAVE_COMPONENT_KEY = "component";
-constexpr const char *ION_SAVE_COMPONENT_TYPE = "type";
-constexpr const char *ION_SAVE_ENTITY_ID = "entity_id";
-constexpr const char *ION_SAVE_TRANSFORM_KEY = "Transform";
-constexpr const char *ION_SAVE_RENDERABLE_KEY = "Renderable";
-constexpr const char *ION_SAVE_PHYSICS_BODY_KEY = "PhysicsBody";
-constexpr const char *ION_SAVE_LIGHT_KEY = "Light";
-constexpr const char *ION_SAVE_CAMERA_KEY = "Camera";
-constexpr const char *ION_SAVE_SCRIPT_KEY = "Script";
-constexpr const char *ION_SAVE_TRANSFORM_POS_X = "pos_x";
-constexpr const char *ION_SAVE_TRANSFORM_POS_Y = "pos_y";
-constexpr const char *ION_SAVE_TRANSFORM_ROTATION = "rotation";
-constexpr const char *ION_SAVE_TRANSFORM_SCALE_X = "scale_x";
-constexpr const char *ION_SAVE_TRANSFORM_SCALE_Y = "scale_y";
-constexpr const char *ION_SAVE_RENDERABLE_COLOR = "color";
-constexpr const char *ION_SAVE_RENDERABLE_NORMAL = "normal";
-constexpr const char *ION_SAVE_RENDERABLE_SHADER = "shader";
-constexpr const char *ION_SAVE_RENDERABLE_GPU_DATA = "gpu_data";
-constexpr const char *ION_SAVE_PHYSICS_BODY_ENABLED = "enabled";
-constexpr const char *ION_SAVE_LIGHT_COLOR_R = "color_r";
-constexpr const char *ION_SAVE_LIGHT_COLOR_G = "color_g";
-constexpr const char *ION_SAVE_LIGHT_COLOR_B = "color_b";
-constexpr const char *ION_SAVE_LIGHT_TYPE = "light_type";
-constexpr const char *ION_SAVE_LIGHT_INTENSITY = "intensity";
-constexpr const char *ION_SAVE_LIGHT_RADIAL_FALLOFF = "radial_falloff";
-constexpr const char *ION_SAVE_LIGHT_VOLUMETRIC_INTENSITY =
-    "volumetric_intensity";
-constexpr const char *ION_SAVE_SCRIPT_PATH = "script_path";
+#ifndef ION_BASE_SAVE_KEY_H
+#define ION_BASE_SAVE_KEY_H
+
+constexpr const char* kIonSaveMetadata = "meta";
+constexpr const char* kIonSaveVersion = "version";
+constexpr const char* kIonSaveWorld = "world";
+constexpr const char* kIonSaveMarkerKey = "marker";
+constexpr const char* kIonSaveMarkerId = "id";
+constexpr const char* kIonSaveMarkerVal = "val";
+constexpr const char* kIonSaveComponentKey = "component";
+constexpr const char* kIonSaveComponentType = "type";
+constexpr const char* kIonSaveEntityId = "entity_id";
+constexpr const char* kIonSaveTransformKey = "Transform";
+constexpr const char* kIonSaveRenderableKey = "Renderable";
+constexpr const char* kIonSavePhysicsBodyKey = "PhysicsBody";
+constexpr const char* kIonSaveLightKey = "Light";
+constexpr const char* kIonSaveCameraKey = "Camera";
+constexpr const char* kIonSaveScriptKey = "Script";
+constexpr const char* kIonSaveTransformPosX = "pos_x";
+constexpr const char* kIonSaveTransformPosY = "pos_y";
+constexpr const char* kIonSaveTransformRotation = "rotation";
+constexpr const char* kIonSaveTransformScaleX = "scale_x";
+constexpr const char* kIonSaveTransformScaleY = "scale_y";
+constexpr const char* kIonSaveRenderableColor = "color";
+constexpr const char* kIonSaveRenderableNormal = "normal";
+constexpr const char* kIonSaveRenderableShader = "shader";
+constexpr const char* kIonSaveRenderableGpuData = "gpu_data";
+constexpr const char* kIonSavePhysicsBodyEnabled = "enabled";
+constexpr const char* kIonSaveLightColorR = "color_r";
+constexpr const char* kIonSaveLightColorG = "color_g";
+constexpr const char* kIonSaveLightColorB = "color_b";
+constexpr const char* kIonSaveLightType = "light_type";
+constexpr const char* kIonSaveLightIntensity = "intensity";
+constexpr const char* kIonSaveLightRadialFalloff = "radial_falloff";
+constexpr const char* kIonSaveLightVolumetricIntensity = "volumetric_intensity";
+constexpr const char* kIonSaveScriptPath = "script_path";
+
+#endif  // ION_BASE_SAVE_KEY_H

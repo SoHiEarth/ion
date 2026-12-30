@@ -30,7 +30,7 @@ set_target_properties(ion-base PROPERTIES
     SOVERSION ${PROJECT_VERSION_MAJOR}
 )
 target_compile_features(ion-base PUBLIC cxx_std_20)
-target_compile_definitions(ion-base PRIVATE
+target_compile_definitions(ion-base PUBLIC
   ION_BUILD_VERSION="${PROJECT_VERSION}"
   ION_BUILD_TIMESTAMP="${BUILD_TIMESTAMP}"
 )

@@ -1,19 +1,22 @@
-#pragma once
+#ifndef ION_BASE_SCRIPT_H
+#define ION_BASE_SCRIPT_H
 
-#include "exports.h"
-#include "world.h"
 #include <map>
 #include <memory>
 #include <string>
 
+#include "world.h"
+
 namespace ion::script {
 namespace internal {
 void RunScript(std::string_view script, std::string_view func = "main",
-               std::map<std::string, std::string> parameters = {});
-ION_API extern bool python_initialized;
-} // namespace internal
+               const std::map<std::string, std::string>& parameters = {});
+extern bool python_initialized;
+}  // namespace internal
 
 void Init();
-void Update(std::shared_ptr<World> world);
+void Update(const std::shared_ptr<World>& world);
 void Quit();
-} // namespace ion::script
+}  // namespace ion::script
+
+#endif  // ION_BASE_SCRIPT_H

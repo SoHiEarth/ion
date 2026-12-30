@@ -1,4 +1,5 @@
 #include "ion/base_pipeline.h"
+
 #include "ion/assets.h"
 #include "ion/render.h"
 #include "ion/shader.h"
@@ -15,7 +16,7 @@ BasePipeline::BasePipeline() {
   bloom_buffer_2 = ion::render::CreateFramebuffer(
       FramebufferInfo{.recreate_on_resize = true, .name = "Bloom 2"});
   output_buffer = ion::render::CreateFramebuffer(
-		FramebufferInfo{ .recreate_on_resize = true, .name = "Output" });
+      FramebufferInfo{.recreate_on_resize = true, .name = "Output"});
   deferred_shader =
       ion::res::LoadAsset<Shader>("assets/deferred_shader", false);
   screen_shader = ion::res::LoadAsset<Shader>("assets/screen_shader", false);
@@ -29,14 +30,14 @@ BasePipeline::BasePipeline() {
   screen_data = ion::res::LoadAsset<GPUData>("assets/screen_quad", false);
 }
 
-void BasePipeline::Render(std::shared_ptr<World> world,
-                          const PipelineSettings &settings) {
+void BasePipeline::Render(const std::shared_ptr<World>& world,
+                          const PipelineSettings& settings) {
   ion::render::BindFramebuffer(color_buffer);
   ion::render::Clear();
-  ion::render::DrawWorld(world, RENDER_PASS_COLOR);
+  ion::render::DrawWorld(world, kRenderPassColor);
   ion::render::BindFramebuffer(normal_buffer);
   ion::render::Clear();
-  ion::render::DrawWorld(world, RENDER_PASS_NORMAL);
+  ion::render::DrawWorld(world, kRenderPassNormal);
 
   ion::render::BindFramebuffer(shaded);
   ion::render::Clear();
@@ -54,11 +55,11 @@ void BasePipeline::Render(std::shared_ptr<World> world,
     bool horizontal = true;
 
     for (int i = 0; i < settings.bloom_strength; i++) {
-      auto &source = horizontal ? bloom_buffer : bloom_buffer_2;
-      auto &target = horizontal ? bloom_buffer_2 : bloom_buffer;
+      auto& source = horizontal ? bloom_buffer : bloom_buffer_2;
+      auto& target = horizontal ? bloom_buffer_2 : bloom_buffer;
       ion::render::BindFramebuffer(target);
       ion::render::Clear();
-      bloom_blur_shader->SetUniform("horizontal", (int)horizontal);
+      bloom_blur_shader->SetUniform("horizontal", static_cast<int>(horizontal));
       ion::render::RunPass(source, target, bloom_blur_shader, screen_data);
       horizontal = !horizontal;
     }
@@ -70,11 +71,11 @@ void BasePipeline::Render(std::shared_ptr<World> world,
   }
 
   if (settings.render_to_output_buffer) {
-		ion::render::BindFramebuffer(output_buffer);
+    ion::render::BindFramebuffer(output_buffer);
     ion::render::Clear();
-    ion::render::DrawFramebuffer(shaded, screen_shader, screen_data, output_buffer);
-  }
-  else {
+    ion::render::DrawFramebuffer(shaded, screen_shader, screen_data,
+                                 output_buffer);
+  } else {
     ion::render::DrawFramebuffer(shaded, screen_shader, screen_data);
   }
 }

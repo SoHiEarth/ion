@@ -1,4 +1,5 @@
 #include "ion/id.h"
+
 #include <sstream>
 
 std::string ion::id::GenerateUUID() {
@@ -28,7 +29,7 @@ std::string ion::id::GenerateUUID() {
   return ss.str();
 }
 
-std::string ion::id::GenerateHashFromString(const std::string &input) {
+std::string ion::id::GenerateHashFromString(const std::string& input) {
   std::hash<std::string> hasher;
   size_t hash = hasher(input);
   std::stringstream ss;
