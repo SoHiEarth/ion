@@ -39,6 +39,7 @@ target_sources(ion-base PRIVATE
   src/base/base_pipeline.cc
   src/base/defaults.cc
   src/base/log.cc
+  src/base/id.cc
   src/base/shader.cc
   src/base/script.cc
   src/base/systems.cc
@@ -103,7 +104,6 @@ add_executable(ion-development)
 target_compile_features(ion-development PRIVATE cxx_std_20)
 target_sources(ion-development PRIVATE
   src/development/gui.cc
-  src/development/id.cc
   src/development/inspector.cc
   src/development/main.cc
   src/development/startwindow.cc

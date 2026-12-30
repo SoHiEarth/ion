@@ -10,8 +10,8 @@
 #include <pugixml.hpp>
 #include <tinyfiledialogs/tinyfiledialogs.h>
 #define STB_IMAGE_IMPLEMENTATION
-#include "ion/development/id.h"
 #include "ion/gpu_data.h"
+#include "ion/id.h"
 #include "ion/log.h"
 #include "ion/physics.h"
 #include "ion/render.h"
