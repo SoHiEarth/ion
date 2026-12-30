@@ -2,6 +2,7 @@
 #include <imgui_stdlib.h>
 #include <tinyfiledialogs/tinyfiledialogs.h>
 
+#include <format>
 #include <glm/gtc/type_ptr.hpp>
 
 #include "ion/assets.h"
@@ -26,16 +27,18 @@ void Init() {
 }
 
 void RegisterAllSystems() {
-  ion::systems::RegisterSystem(
-      {.name = "Script System",
-       .phase = ion::systems::UpdatePhase::kUpdate,
-       .condition = ion::systems::UpdateCondition::kWhenPlaying,
-       .function = ion::script::Update,});
-  ion::systems::RegisterSystem(
-      {.name = "Physics System",
-       .phase = ion::systems::UpdatePhase::kUpdate,
-       .condition = ion::systems::UpdateCondition::kWhenPlaying,
-       .function = ion::physics::Update,});
+  ion::systems::RegisterSystem({
+      .name = "Script System",
+      .phase = ion::systems::UpdatePhase::kUpdate,
+      .condition = ion::systems::UpdateCondition::kWhenPlaying,
+      .function = ion::script::Update,
+  });
+  ion::systems::RegisterSystem({
+      .name = "Physics System",
+      .phase = ion::systems::UpdatePhase::kUpdate,
+      .condition = ion::systems::UpdateCondition::kWhenPlaying,
+      .function = ion::physics::Update,
+  });
 }
 }  // namespace
 

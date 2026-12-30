@@ -2,6 +2,8 @@
 
 #include <box2d/box2d.h>
 
+#include <format>
+
 #include "ion/log.h"
 
 namespace ion::physics::internal {
