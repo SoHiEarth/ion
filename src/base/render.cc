@@ -24,6 +24,7 @@ GLFWwindow* window = nullptr;
 std::map<std::shared_ptr<Framebuffer>, std::string> framebuffers;
 }  // namespace ion::render::internal
 
+namespace {
 class RenderConfig {
  public:
   glm::vec2 window_size = glm::vec2(800, 600);
@@ -31,12 +32,14 @@ class RenderConfig {
   float camera_z = 3.0F;
   glm::vec3 clear_color = glm::vec3(0.0F, 0.0F, 0.0F);
 };
-namespace {
-RenderConfig r_config;
+RenderConfig& GetRenderConfig() {
+  static RenderConfig config;
+  return config;
+}
 
 void SizeCallback(GLFWwindow* /*window*/, int w, int h) {
-  r_config.window_size.x = w;
-  r_config.window_size.y = h;
+  GetRenderConfig().window_size.x = w;
+  GetRenderConfig().window_size.y = h;
   ion::render::UpdateFramebuffers();
 }
 glm::mat4 GetModelFromTransform(const std::shared_ptr<Transform>& transform) {
@@ -72,7 +75,8 @@ int ion::render::Init() {
   glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
 #endif
   internal::window = glfwCreateWindow(
-      r_config.window_size.x, r_config.window_size.y, "ion", nullptr, nullptr);
+      GetRenderConfig().window_size.x, GetRenderConfig().window_size.y, "ion",
+      nullptr, nullptr);
   if (!internal::window) {
     ion::log::Error("Failed to create GLFW window");
     glfwTerminate();
@@ -89,15 +93,15 @@ int ion::render::Init() {
   return 0;
 }
 GLFWwindow* ion::render::GetWindow() { return internal::window; }
-glm::vec2 ion::render::GetWindowSize() { return r_config.window_size; }
-int ion::render::GetRenderScale() { return r_config.render_scale; }
+glm::vec2 ion::render::GetWindowSize() { return GetRenderConfig().window_size; }
+int ion::render::GetRenderScale() { return GetRenderConfig().render_scale; }
 void ion::render::SetRenderScale(int scale) {
-  r_config.render_scale = scale;
+  GetRenderConfig().render_scale = scale;
   UpdateFramebuffers();
 }
-glm::vec3 ion::render::GetClearColor() { return r_config.clear_color; }
+glm::vec3 ion::render::GetClearColor() { return GetRenderConfig().clear_color; }
 void ion::render::SetClearColor(glm::vec3 color) {
-  r_config.clear_color = color;
+  GetRenderConfig().clear_color = color;
 }
 
 void ion::render::ConfigureData(const std::shared_ptr<GPUData>& gpu_data) {
@@ -194,8 +198,10 @@ std::shared_ptr<Framebuffer> ion::render::CreateFramebuffer(
   glGenTextures(1, &framebuffer->colorbuffer);
   glBindTexture(GL_TEXTURE_2D, framebuffer->colorbuffer);
   glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F,
-               static_cast<int>(r_config.window_size.x) / r_config.render_scale,
-               static_cast<int>(r_config.window_size.y) / r_config.render_scale,
+                 static_cast<int>(GetRenderConfig().window_size.x) /
+                   GetRenderConfig().render_scale,
+                 static_cast<int>(GetRenderConfig().window_size.y) /
+                   GetRenderConfig().render_scale,
                0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -217,8 +223,11 @@ void ion::render::UpdateFramebuffers() {
       glBindTexture(GL_TEXTURE_2D, framebuffer->colorbuffer);
       glTexImage2D(
           GL_TEXTURE_2D, 0, GL_RGBA16F,
-          static_cast<int>(r_config.window_size.x) / r_config.render_scale,
-          static_cast<int>(r_config.window_size.y) / r_config.render_scale, 0,
+            static_cast<int>(GetRenderConfig().window_size.x) /
+              GetRenderConfig().render_scale,
+            static_cast<int>(GetRenderConfig().window_size.y) /
+              GetRenderConfig().render_scale,
+            0,
           GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
       glBindTexture(GL_TEXTURE_2D, 0);
     }
@@ -228,8 +237,10 @@ void ion::render::BindFramebuffer(
     const std::shared_ptr<Framebuffer>& framebuffer) {
   glBindFramebuffer(GL_FRAMEBUFFER, framebuffer->framebuffer);
   glViewport(0, 0,
-             static_cast<int>(r_config.window_size.x) / r_config.render_scale,
-             static_cast<int>(r_config.window_size.y) / r_config.render_scale);
+             static_cast<int>(GetRenderConfig().window_size.x) /
+               GetRenderConfig().render_scale,
+             static_cast<int>(GetRenderConfig().window_size.y) /
+               GetRenderConfig().render_scale);
 }
 void ion::render::UnbindFramebuffer() { glBindFramebuffer(GL_FRAMEBUFFER, 0); }
 void ion::render::DrawFramebuffer(
@@ -239,12 +250,15 @@ void ion::render::DrawFramebuffer(
   if (final_buffer) {
     glBindFramebuffer(GL_FRAMEBUFFER, final_buffer->framebuffer);
     glViewport(
-        0, 0, static_cast<int>(r_config.window_size.x) / r_config.render_scale,
-        static_cast<int>(r_config.window_size.y) / r_config.render_scale);
+        0, 0,
+        static_cast<int>(GetRenderConfig().window_size.x) /
+          GetRenderConfig().render_scale,
+        static_cast<int>(GetRenderConfig().window_size.y) /
+          GetRenderConfig().render_scale);
   } else {
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    glViewport(0, 0, static_cast<int>(r_config.window_size.x),
-               static_cast<int>(r_config.window_size.y));
+    glViewport(0, 0, static_cast<int>(GetRenderConfig().window_size.x),
+           static_cast<int>(GetRenderConfig().window_size.y));
   }
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
   glDisable(GL_DEPTH_TEST);
@@ -342,8 +356,9 @@ void ion::render::RunPass(std::shared_ptr<Framebuffer>& in,
 }
 
 void ion::render::Clear() {
-  glClearColor(r_config.clear_color.r, r_config.clear_color.g,
-               r_config.clear_color.b, 1.0F);
+  glClearColor(GetRenderConfig().clear_color.r,
+               GetRenderConfig().clear_color.g,
+               GetRenderConfig().clear_color.b, 1.0F);
   glClear(GL_COLOR_BUFFER_BIT);
 }
 void ion::render::Clear(glm::vec4 color) {

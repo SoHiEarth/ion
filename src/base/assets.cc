@@ -15,20 +15,19 @@
 #include "ion/texture.h"
 #define STB_IMAGE_IMPLEMENTATION
 #include "ion/gpu_data.h"
-#include "ion/id.h"
 #include "ion/log.h"
 #include "ion/render.h"
 #include "ion/save_keys.h"
 #include "stb_image.h"
 
-namespace ion::res::internal {
+namespace ion::res {
 std::map<std::string, std::shared_ptr<Texture>> textures;
 std::map<std::string, std::shared_ptr<Shader>> shaders;
 std::map<std::string, std::shared_ptr<GPUData>> gpu_datas;
 std::map<std::string, std::shared_ptr<World>> worlds;
 std::map<std::string, std::shared_ptr<void>> custom_assets;
 std::filesystem::path project_root;
-}  // namespace ion::res::internal
+}  // namespace ion::res
 
 namespace {
 void ProcessWorldManifest(const std::shared_ptr<World>& world) {
@@ -112,7 +111,8 @@ DataType StringToDataType(std::string_view str) {
   static const std::map<std::string, DataType> kTypeMap = {
       {"INT", DataType::kInt},
       {"UINT", DataType::kUnsignedInt},
-      {"FLOAT", DataType::kFloat},};
+      {"FLOAT", DataType::kFloat},
+  };
   auto it = kTypeMap.find(str.data());
   return it != kTypeMap.end() ? it->second : DataType::kFloat;
 }
@@ -176,12 +176,12 @@ bool ion::res::CheckApplicationStructure() {
   }
   return true;
 }
+
 void ion::res::SetProjectRoot(std::filesystem::path path) {
-  internal::project_root = std::move(std::move(path));
+  project_root = std::move(path);
 }
-std::filesystem::path ion::res::GetProjectRoot() {
-  return internal::project_root;
-}
+
+std::filesystem::path ion::res::GetProjectRoot() { return project_root; }
 
 template <>
 std::shared_ptr<World> ion::res::CreateAsset<World>(
@@ -198,10 +198,10 @@ std::shared_ptr<World> ion::res::CreateAsset<World>(
   }
 
   SaveAsset<World>(path, world);
-  internal::worlds.insert(
-      {ion::id::GenerateHashFromString(path.string()), world});
+  worlds.emplace(path.string(), world);
   return world;
 }
+
 template <>
 void ion::res::SaveAsset(const std::filesystem::path& path,
                          const std::shared_ptr<World>& asset) {
@@ -282,36 +282,26 @@ void ion::res::SaveAsset(const std::filesystem::path& path,
 }
 template <>
 std::shared_ptr<World> ion::res::LoadAsset<World>(
-    const std::filesystem::path& path, bool is_hash) {
+    const std::filesystem::path& path) {
   SetProjectRoot(path.parent_path() / "assets");
   if (!std::filesystem::exists(path.parent_path() / "assets")) {
     std::filesystem::create_directory(path.parent_path() / "assets");
   }
   auto world = std::make_shared<World>(path);
   ProcessWorldManifest(world);
-  if (is_hash) {
-    internal::worlds.insert({path.filename().string(), world});
-  } else {
-    internal::worlds.insert(
-        {ion::id::GenerateHashFromString(path.string()), world});
-  }
+  worlds.emplace(path.string(), world);
   return world;
 }
 template <>
 std::shared_ptr<Texture> ion::res::LoadAsset<Texture>(
-    const std::filesystem::path& source_path, bool is_hash) {
-  std::string id;
-  if (!is_hash) {
-    if (!std::filesystem::exists(source_path)) {
-      throw std::runtime_error(
-          std::format("Texture does not exist: {}", source_path.string()));
-    }
-    id = ion::id::GenerateHashFromString(source_path.string());
+    const std::filesystem::path& source_path) {
+  std::string id = source_path.filename().string();
+  if (std::filesystem::exists(source_path) &&
+      std::filesystem::absolute(source_path) !=
+          std::filesystem::absolute(GetProjectRoot() / id)) {
     std::filesystem::copy_file(std::filesystem::absolute(source_path),
                                GetProjectRoot() / id,
                                std::filesystem::copy_options::update_existing);
-  } else {
-    id = source_path.filename().string();
   }
 
   std::filesystem::path imported_path = GetProjectRoot() / id;
@@ -327,75 +317,59 @@ std::shared_ptr<Texture> ion::res::LoadAsset<Texture>(
   auto texture = std::make_shared<Texture>(imported_path, id);
   texture->texture = ion::render::ConfigureTexture(info);
   stbi_image_free(info.data);
-  internal::textures.insert({id, texture});
+  textures.insert({id, texture});
   return texture;
 }
 template <>
 std::shared_ptr<Shader> ion::res::LoadAsset<Shader>(
-    const std::filesystem::path& source_path, bool is_hash) {
-  std::string id;
-  if (!is_hash) {
-    if (!std::filesystem::exists(source_path)) {
-      throw std::runtime_error(std::format(
-          "Shader directory does not exist: {}", source_path.string()));
-    }
+    const std::filesystem::path& source_path) {
+  std::string id = source_path.filename().string();
+  auto imported_path = GetProjectRoot() / id;
+  if (std::filesystem::exists(source_path) &&
+      std::filesystem::absolute(source_path) !=
+          std::filesystem::absolute(imported_path)) {
     if (!std::filesystem::exists(source_path / "vs.glsl") ||
         !std::filesystem::exists(source_path / "fs.glsl")) {
       throw std::runtime_error(
           std::format("Shader directory missing vs.glsl or fs.glsl: {}",
                       source_path.string()));
     }
-    id = ion::id::GenerateHashFromString(source_path.string());
-    auto shader_directory = GetProjectRoot() / id;
-    std::filesystem::create_directory(shader_directory);
+    std::filesystem::create_directory(imported_path);
     std::filesystem::copy_file(source_path / "vs.glsl",
-                               shader_directory / "vs.glsl",
+                               imported_path / "vs.glsl",
                                std::filesystem::copy_options::update_existing);
     std::filesystem::copy_file(source_path / "fs.glsl",
-                               shader_directory / "fs.glsl",
+                               imported_path / "fs.glsl",
                                std::filesystem::copy_options::update_existing);
-  } else {
-    id = source_path.filename().string();
   }
 
-  auto imported_path = GetProjectRoot() / id;
   auto shader = std::make_shared<Shader>(imported_path, id);
-  internal::shaders.insert({id, shader});
+  shaders.insert({id, shader});
   return shader;
 }
 template <>
 std::shared_ptr<GPUData> ion::res::LoadAsset<GPUData>(
-    const std::filesystem::path& path, bool is_hash) {
-  auto asset_path = path;
-  if (!is_hash) {
+    const std::filesystem::path& path) {
+  auto id = path.filename().string();
+  auto asset_path = GetProjectRoot() / id;
+  if (std::filesystem::exists(path) &&
+      std::filesystem::absolute(path) !=
+          std::filesystem::absolute(asset_path)) {
     if (!std::filesystem::exists(asset_path)) {
-      ion::log::Error(std::format("GPUData manifest does not exist: {}",
-                                  asset_path.string()));
-      return nullptr;
-    }
-    auto id = ion::id::GenerateHashFromString(asset_path.string());
-    if (!std::filesystem::exists(GetProjectRoot() / id)) {
       ion::log::Info(std::format("Copying asset from {} as {}",
-                                 std::filesystem::absolute(asset_path).string(),
-                                 id));
+                                 std::filesystem::absolute(path).string(), id));
       std::filesystem::copy_file(
-          std::filesystem::absolute(asset_path), GetProjectRoot() / id,
+          std::filesystem::absolute(path), asset_path,
           std::filesystem::copy_options::update_existing);
     }
-    asset_path = GetProjectRoot() / id;
-    auto gpu_data =
-        std::make_shared<GPUData>(LoadGPUDataManifest(asset_path), id);
-    ion::render::ConfigureData(gpu_data);
-    internal::gpu_datas.insert({id, gpu_data});
-    return gpu_data;
   }
-  auto gpu_data = std::make_shared<GPUData>(
-      LoadGPUDataManifest(GetProjectRoot() / asset_path),
-      asset_path.filename().string());
+  auto gpu_data =
+      std::make_shared<GPUData>(LoadGPUDataManifest(asset_path), id);
   ion::render::ConfigureData(gpu_data);
-  internal::gpu_datas.insert({asset_path.filename().string(), gpu_data});
+  gpu_datas.insert({id, gpu_data});
   return gpu_data;
 }
+
 template <>
 void ion::res::SaveAsset(const std::filesystem::path& path,
                          const std::shared_ptr<GPUData>& asset) {

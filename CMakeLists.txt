@@ -39,7 +39,6 @@ target_sources(ion-base PRIVATE
   src/base/base_pipeline.cc
   src/base/defaults.cc
   src/base/log.cc
-  src/base/id.cc
   src/base/shader.cc
   src/base/script.cc
   src/base/systems.cc
@@ -60,7 +59,6 @@ target_link_libraries(ion-base PUBLIC
     glad::glad
     glfw
     glm::glm
-    imgui::imgui
     OpenGL::GL
     tinyfiledialogs::tinyfiledialogs
     Python3::Python

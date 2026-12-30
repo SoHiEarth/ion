@@ -53,7 +53,7 @@ std::vector<std::string> SplitString(const std::string& str, char delimiter) {
 
 std::map<int, std::filesystem::path> GetWorldPaths() {
   std::map<int, std::filesystem::path> world_paths;
-  for (const auto& [id, world] : ion::res::GetWorlds()) {
+  for (const auto& [id, world] : ion::res::worlds) {
     world_paths.insert({world_paths.size(), world->GetWorldPath()});
   }
   return world_paths;
@@ -81,11 +81,11 @@ void MainMenuBar() {
 void IOInspector(std::shared_ptr<World>& world) {
   ImGui::Begin("IO");
   ImGui::SeparatorText("All Worlds");
-  for (auto& [id, unloaded_world] : ion::res::GetWorlds()) {
+  for (auto& [id, unloaded_world] : ion::res::worlds) {
     ImGui::Text("Path: %s", unloaded_world->GetWorldPath().string().c_str());
     ImGui::SameLine();
     if (ImGui::Button("Remove")) {
-      ion::res::GetWorlds().erase(id);
+      ion::res::worlds.erase(id);
       break;
     }
   }
@@ -94,7 +94,7 @@ void IOInspector(std::shared_ptr<World>& world) {
     auto* path =
         tinyfd_openFileDialog("Open World", nullptr, 0, nullptr, nullptr, 0);
     if (path) {
-      auto new_world = ion::res::LoadAsset<World>(path, false);
+      auto new_world = ion::res::LoadAsset<World>(path);
       std::swap(world, new_world);
     }
   }
@@ -370,21 +370,20 @@ void AssetInspector(std::shared_ptr<World>& world) {
         tinyfd_openFileDialog("Load Image", nullptr, 0, nullptr, nullptr, 1);
     if (file_char) {
       for (auto& file : SplitString(file_char, '|')) {
-        ion::res::LoadAsset<Texture>(std::string(file), false);
+        ion::res::LoadAsset<Texture>(std::string(file));
       }
     }
   }
-  for (const auto& [id, texture] : ion::res::GetTextures()) {
+  for (const auto& [id, texture] : ion::res::textures) {
     ImGui::PushID(id.c_str());
-    ImGui::Image(ion::res::GetTextures().at(id)->texture, ImVec2(100, 100));
+    ImGui::Image(ion::res::textures.at(id)->texture, ImVec2(100, 100));
     if (ImGui::IsItemHovered()) {
       ImGui::BeginTooltip();
       ImGui::Text("Path: %s", texture->GetPath().string().c_str());
       ImGui::EndTooltip();
     }
     if (ImGui::BeginDragDropSource(ImGuiDragDropFlags_SourceAllowNullID)) {
-      ImGui::SetDragDropPayload("TEXTURE_ASSET",
-                                &ion::res::GetTextures().at(id),
+      ImGui::SetDragDropPayload("TEXTURE_ASSET", &ion::res::textures.at(id),
                                 sizeof(std::shared_ptr<Texture>&));
       ImGui::EndDragDropSource();
     }
@@ -395,10 +394,10 @@ void AssetInspector(std::shared_ptr<World>& world) {
     auto* file_char =
         tinyfd_openFileDialog("Load Shader", nullptr, 0, nullptr, nullptr, 0);
     if (file_char) {
-      ion::res::LoadAsset<Shader>(std::filesystem::path(file_char), false);
+      ion::res::LoadAsset<Shader>(std::filesystem::path(file_char));
     }
   }
-  for (const auto& [id, shader] : ion::res::GetShaders()) {
+  for (const auto& [id, shader] : ion::res::shaders) {
     ImGui::Text("Shader: %s", id.c_str());
     if (ImGui::IsItemHovered()) {
       ImGui::BeginTooltip();
@@ -406,7 +405,7 @@ void AssetInspector(std::shared_ptr<World>& world) {
       ImGui::EndTooltip();
     }
     if (ImGui::BeginDragDropSource(ImGuiDragDropFlags_SourceAllowNullID)) {
-      ImGui::SetDragDropPayload("SHADER_ASSET", &ion::res::GetShaders().at(id),
+      ImGui::SetDragDropPayload("SHADER_ASSET", &ion::res::shaders.at(id),
                                 sizeof(std::shared_ptr<Shader>&));
       ImGui::EndDragDropSource();
     }
@@ -416,14 +415,13 @@ void AssetInspector(std::shared_ptr<World>& world) {
     auto* file_char =
         tinyfd_openFileDialog("Load GPU Data", nullptr, 0, nullptr, nullptr, 0);
     if (file_char) {
-      ion::res::LoadAsset<GPUData>(std::filesystem::path(file_char), false);
+      ion::res::LoadAsset<GPUData>(std::filesystem::path(file_char));
     }
   }
-  for (const auto& [id, gpu_data] : ion::res::GetGPUData()) {
+  for (const auto& [id, gpu_data] : ion::res::gpu_datas) {
     ImGui::Text("GPU Data: %s", id.c_str());
     if (ImGui::BeginDragDropSource(ImGuiDragDropFlags_SourceAllowNullID)) {
-      ImGui::SetDragDropPayload("GPU_DATA_ASSET",
-                                &ion::res::GetGPUData().at(id),
+      ImGui::SetDragDropPayload("GPU_DATA_ASSET", &ion::res::gpu_datas.at(id),
                                 sizeof(std::shared_ptr<GPUData>&));
       ImGui::EndDragDropSource();
     }
@@ -433,12 +431,12 @@ void AssetInspector(std::shared_ptr<World>& world) {
     auto* file_char =
         tinyfd_openFileDialog("Load World", nullptr, 0, nullptr, nullptr, 0);
     if (file_char) {
-      ion::res::LoadAsset<World>(std::filesystem::path(file_char), false);
+      ion::res::LoadAsset<World>(std::filesystem::path(file_char));
     }
   }
-  for (const auto& [id, selected_world] : ion::res::GetWorlds()) {
+  for (const auto& [id, selected_world] : ion::res::worlds) {
     if (ImGui::Selectable(std::format("World: {}", id).c_str())) {
-      auto new_world = ion::res::LoadAsset<World>(world->GetWorldPath(), false);
+      auto new_world = ion::res::LoadAsset<World>(world->GetWorldPath());
       std::swap(world, new_world);
     }
   }

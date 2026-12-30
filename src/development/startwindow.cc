@@ -37,7 +37,7 @@ std::shared_ptr<World> ion::gui::StartWindow() {
         path = tinyfd_openFileDialog("Open World", nullptr, 0, nullptr, nullptr,
                                      0);
         if (path) {
-          return ion::res::LoadAsset<World>(path, false);
+          return ion::res::LoadAsset<World>(path);
         }
         func = ion::gui::STARTWINDOW_LATEFUNC::kUnspecified;
 

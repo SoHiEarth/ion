@@ -18,16 +18,16 @@ BasePipeline::BasePipeline() {
   output_buffer = ion::render::CreateFramebuffer(
       FramebufferInfo{.recreate_on_resize = true, .name = "Output"});
   deferred_shader =
-      ion::res::LoadAsset<Shader>("assets/deferred_shader", false);
-  screen_shader = ion::res::LoadAsset<Shader>("assets/screen_shader", false);
-  bloom_shader = ion::res::LoadAsset<Shader>("assets/bloom_shader", false);
+      ion::res::LoadAsset<Shader>("assets/deferred_shader");
+  screen_shader = ion::res::LoadAsset<Shader>("assets/screen_shader");
+  bloom_shader = ion::res::LoadAsset<Shader>("assets/bloom_shader");
   bloom_blur_shader =
-      ion::res::LoadAsset<Shader>("assets/bloom_blur_shader", false);
+      ion::res::LoadAsset<Shader>("assets/bloom_blur_shader");
   combine_shader =
-      ion::res::LoadAsset<Shader>("assets/bloom_combine_shader", false);
-  tonemap_shader = ion::res::LoadAsset<Shader>("assets/tonemap_shader", false);
+      ion::res::LoadAsset<Shader>("assets/bloom_combine_shader");
+  tonemap_shader = ion::res::LoadAsset<Shader>("assets/tonemap_shader");
 
-  screen_data = ion::res::LoadAsset<GPUData>("assets/screen_quad", false);
+  screen_data = ion::res::LoadAsset<GPUData>("assets/screen_quad");
 }
 
 void BasePipeline::Render(const std::shared_ptr<World>& world,
