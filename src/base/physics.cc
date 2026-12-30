@@ -1,4 +1,5 @@
 #include "ion/physics.h"
+#include "ion/log.h"
 #include <box2d/box2d.h>
 
 namespace ion::physics::internal {
@@ -47,10 +48,10 @@ void ion::physics::Update(std::shared_ptr<World> &world) {
         transform->position = glm::vec2(position.x, position.y);
         transform->rotation =
             b2Rot_GetAngle(b2Body_GetRotation(physics_body->body_id));
-        printf("Entity Physics Update: ID %u, Position (%.2f, %.2f), Rotation "
-               "%.2f\n",
-               entity, transform->position.x, transform->position.y,
-               transform->rotation);
+        ion::log::Info(std::format(
+            "Entity Physics Update: ID {}, Position ({}, {}), Rotation {}",
+            entity, transform->position.x, transform->position.y,
+            transform->rotation));
       }
     }
     if (physics_body->enabled && !b2Body_IsAwake(physics_body->body_id)) {

@@ -1,12 +1,16 @@
 cmake_minimum_required(VERSION 3.21)
-project(ion VERSION 1.0 DESCRIPTION "ion")
-
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 string(TIMESTAMP BUILD_TIMESTAMP "%Y%m%d-%H%M%S")
+
+project(ion LANGUAGES C CXX VERSION 1.0 DESCRIPTION "ion")
+
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 
 set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
 find_package(box2d CONFIG REQUIRED)
+find_package(fmt CONFIG REQUIRED)
 find_package(glad CONFIG REQUIRED)
 find_package(glfw3 CONFIG REQUIRED)
 find_package(glm CONFIG REQUIRED)
@@ -34,6 +38,7 @@ target_sources(ion-base PRIVATE
   src/base/assets.cc
   src/base/base_pipeline.cc
   src/base/defaults.cc
+  src/base/log.cc
   src/base/shader.cc
   src/base/script.cc
   src/base/systems.cc
@@ -50,6 +55,7 @@ target_include_directories(ion-base PUBLIC
 
 target_link_libraries(ion-base PUBLIC
     box2d::box2d
+    fmt::fmt
     glad::glad
     glfw
     glm::glm
@@ -97,7 +103,6 @@ add_executable(ion-development)
 target_compile_features(ion-development PRIVATE cxx_std_20)
 target_sources(ion-development PRIVATE
   src/development/gui.cc
-  src/development/package.cc
   src/development/id.cc
   src/development/inspector.cc
   src/development/main.cc

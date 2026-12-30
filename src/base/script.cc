@@ -1,4 +1,5 @@
 #include "ion/script.h"
+#include "ion/log.h"
 #include <Python.h>
 #include <filesystem>
 
@@ -58,7 +59,7 @@ void ion::script::internal::RunScript(
 void ion::script::Init() {
   internal::python_initialized = CheckPythonExists();
   if (!internal::python_initialized) {
-    printf("Python library not found, skipping initialization.\n");
+    ion::log::Warn("Python library not found, skipping initialization.");
     return;
   }
   Py_Initialize();

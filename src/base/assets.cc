@@ -12,6 +12,7 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include "ion/development/id.h"
 #include "ion/gpu_data.h"
+#include "ion/log.h"
 #include "ion/physics.h"
 #include "ion/render.h"
 #include "ion/save_keys.h"
@@ -36,8 +37,9 @@ static void ProcessWorldManifest(std::shared_ptr<World> world) {
   auto meta = doc.child(ION_SAVE_METADATA);
   if (strcmp(meta.attribute(ION_SAVE_VERSION).as_string(), ION_BUILD_VERSION) !=
       0) {
-    printf("World version mismatch: expected %s, got %s\n", ION_BUILD_VERSION,
-           meta.attribute(ION_SAVE_VERSION).as_string());
+    ion::log::Warn(std::format("World version mismatch: expected {}, got {}",
+                               ION_BUILD_VERSION,
+                               meta.attribute(ION_SAVE_VERSION).as_string()));
   }
   auto root = doc.child(ION_SAVE_WORLD);
   for (auto marker_node : root.children(ION_SAVE_MARKER_KEY)) {
@@ -113,7 +115,8 @@ static DataType StringToDataType(std::string_view str) {
 }
 static DataDescriptor LoadGPUDataManifest(std::filesystem::path path) {
   if (!std::filesystem::exists(path)) {
-    printf("GPUData manifest does not exist: %s\n", path.string().c_str());
+    ion::log::Error(
+        std::format("GPUData manifest does not exist: {}", path.string()));
     return {};
   }
   auto doc = pugi::xml_document{};
@@ -143,21 +146,21 @@ static DataDescriptor LoadGPUDataManifest(std::filesystem::path path) {
 
 ION_API bool ion::res::CheckApplicationStructure() {
   if (!std::filesystem::exists("assets")) {
-    printf("Assets directory does not exist, locate it? (y/n): ");
+    ion::log::Info("Assets directory does not exist, locate it? (y/n): ");
     auto response = getchar();
     if (response == 'y') {
       auto dir = tinyfd_selectFolderDialog("Select Assets Directory", nullptr);
       if (std::filesystem::exists({dir})) {
         std::filesystem::create_directory("assets");
-        for (const auto& entry : std::filesystem::directory_iterator(dir)) {
+        for (const auto &entry : std::filesystem::directory_iterator(dir)) {
           if (entry.is_directory()) {
             std::filesystem::create_directory("assets" /
-              entry.path().filename());
+                                              entry.path().filename());
           }
           std::filesystem::copy(
-            entry.path(), "assets" / entry.path().filename(),
-            std::filesystem::copy_options::recursive |
-            std::filesystem::copy_options::update_existing);
+              entry.path(), "assets" / entry.path().filename(),
+              std::filesystem::copy_options::recursive |
+                  std::filesystem::copy_options::update_existing);
         }
       } else {
         return false;
@@ -179,7 +182,8 @@ template <>
 ION_API std::shared_ptr<World>
 ion::res::CreateAsset<World>(std::filesystem::path path) {
   if (std::filesystem::exists(path)) {
-    printf("World already exists at path: %s\n", path.string().c_str());
+    ion::log::Warn(
+        std::format("World already exists at path: {}", path.string()));
     return nullptr;
   }
   auto world = std::make_shared<World>(path);
@@ -297,7 +301,7 @@ ion::res::LoadAsset<Texture>(std::filesystem::path source_path, bool is_hash) {
   if (!is_hash) {
     if (!std::filesystem::exists(source_path)) {
       throw std::runtime_error(
-          std::format("Texture does not exist: {}\n", source_path.string()));
+          std::format("Texture does not exist: {}", source_path.string()));
     }
     id = ion::id::GenerateHashFromString(source_path.string());
     std::filesystem::copy_file(std::filesystem::absolute(source_path),
@@ -312,8 +316,9 @@ ion::res::LoadAsset<Texture>(std::filesystem::path source_path, bool is_hash) {
   info.data = stbi_load(imported_path.string().c_str(), &info.width,
                         &info.height, &info.nr_channels, 0);
   if (!info.data) {
-    printf("Failed to load texture image: Path: %s, Reason: %s\n",
-           imported_path.string().c_str(), stbi_failure_reason());
+    ion::log::Error(
+        std::format("Failed to load texture image: Path: %s, Reason: {}",
+                    imported_path.string().c_str(), stbi_failure_reason()));
     return nullptr;
   }
   auto texture = std::make_shared<Texture>(imported_path, id);
@@ -329,12 +334,12 @@ ion::res::LoadAsset<Shader>(std::filesystem::path source_path, bool is_hash) {
   if (!is_hash) {
     if (!std::filesystem::exists(source_path)) {
       throw std::runtime_error(std::format(
-          "Shader directory does not exist: {}\n", source_path.string()));
+          "Shader directory does not exist: {}", source_path.string()));
     }
     if (!std::filesystem::exists(source_path / "vs.glsl") ||
         !std::filesystem::exists(source_path / "fs.glsl")) {
       throw std::runtime_error(
-          std::format("Shader directory missing vs.glsl or fs.glsl: {}\n",
+          std::format("Shader directory missing vs.glsl or fs.glsl: {}",
                       source_path.string()));
     }
     id = ion::id::GenerateHashFromString(source_path.string());
@@ -360,13 +365,14 @@ ION_API std::shared_ptr<GPUData>
 ion::res::LoadAsset<GPUData>(std::filesystem::path path, bool is_hash) {
   if (!is_hash) {
     if (!std::filesystem::exists(path)) {
-      printf("GPUData manifest does not exist: %s\n", path.string().c_str());
+      ion::log::Error(
+          std::format("GPUData manifest does not exist: {}", path.string()));
       return nullptr;
     }
     auto id = ion::id::GenerateHashFromString(path.string());
     if (!std::filesystem::exists(GetProjectRoot() / id)) {
-      printf("Copying asset from %s as %s\n",
-             std::filesystem::absolute(path).string().c_str(), id.c_str());
+      ion::log::Info(std::format("Copying asset from {} as {}",
+                                 std::filesystem::absolute(path).string(), id));
       std::filesystem::copy_file(
           std::filesystem::absolute(path), GetProjectRoot() / id,
           std::filesystem::copy_options::update_existing);

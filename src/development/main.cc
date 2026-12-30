@@ -3,19 +3,16 @@
 #include "ion/development/gui.h"
 #include "ion/development/inspector.h"
 #include "ion/development/startwindow.h"
+#include "ion/log.h"
 #include "ion/physics.h"
 #include "ion/render.h"
 #include "ion/script.h"
-#include "ion/shader.h"
 #include "ion/systems.h"
-#include "ion/texture.h"
 #include "ion/world.h"
-#include <format>
 #include <glm/gtc/type_ptr.hpp>
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <tinyfiledialogs/tinyfiledialogs.h>
-#include <vector>
 
 static void Init() {
   ion::render::Init();
@@ -36,14 +33,14 @@ static void RegisterAllSystems() {
 
 int main() {
   if (!ion::res::CheckApplicationStructure()) {
-    printf("Failed to verify application files.\n");
+    ion::log::Error("Failed to verify application files.");
     return -1;
   }
   try {
     Init();
     RegisterAllSystems();
   } catch (std::exception &e) {
-    printf("Init Error: %s\n", e.what());
+    ion::log::Error(std::format("Initialization failed: {}", e.what()));
     return -1;
   }
 
@@ -52,7 +49,7 @@ int main() {
   try {
     world = ion::gui::StartWindow();
   } catch (std::exception &e) {
-    printf("Start Window Error: %s\n", e.what());
+    ion::log::Error(std::format("Start Window Error: {}", e.what()));
     return -1;
   }
 
@@ -78,7 +75,7 @@ int main() {
                                   ion::systems::UpdatePhase::LATE_UPDATE);
     }
   } catch (std::exception &e) {
-    printf("Runtime Error: %s\n", e.what());
+    ion::log::Error(std::format("Runtime Error: {}", e.what()));
   }
 
   ion::physics::Quit();

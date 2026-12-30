@@ -2,7 +2,7 @@
 #include <glad/glad.h>
 // end
 #include "ion/component.h"
-#include "ion/error_code.h"
+#include "ion/log.h"
 #include "ion/render.h"
 #include "ion/shader.h"
 #include "ion/texture.h"
@@ -70,13 +70,13 @@ int ion::render::Init() {
   internal::window = glfwCreateWindow(
       r_config.window_size.x, r_config.window_size.y, "ion", NULL, NULL);
   if (!internal::window) {
-    printf("%d\n", WINDOW_CREATE_FAIL);
+    ion::log::Error("Failed to create GLFW window");
     glfwTerminate();
     return -1;
   }
   glfwMakeContextCurrent(internal::window);
   if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
-    printf("%d\n", OPENGL_LOADER_FAIL);
+    ion::log::Error("Failed to initialize GLAD");
     return -1;
   }
   glEnable(GL_DEPTH_TEST);
@@ -176,7 +176,7 @@ unsigned int ion::render::ConfigureTexture(const TextureInfo &texture_info) {
                     GL_NEAREST_MIPMAP_NEAREST);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
   } else {
-    printf("%d\n", TEXTURE_LOAD_FAIL);
+    ion::log::Error("Failed to load texture");
   }
   return texture;
 }
@@ -201,7 +201,7 @@ ion::render::CreateFramebuffer(const FramebufferInfo &info) {
   glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
                          framebuffer->colorbuffer, 0);
   if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
-    printf("Failed to create framebuffer\n");
+    ion::log::Error("Failed to create framebuffer");
   }
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
   internal::framebuffers.insert({framebuffer, info.name});
@@ -231,18 +231,16 @@ void ion::render::DrawFramebuffer(std::shared_ptr<Framebuffer> framebuffer,
                                   std::shared_ptr<Shader> shader,
                                   std::shared_ptr<GPUData> quad,
                                   std::shared_ptr<Framebuffer> final_buffer) {
-  if  (final_buffer) {
+  if (final_buffer) {
     glBindFramebuffer(GL_FRAMEBUFFER, final_buffer->framebuffer);
-    glViewport(0, 0,
-               static_cast<int>(r_config.window_size.x) / r_config.render_scale,
-               static_cast<int>(r_config.window_size.y) /
-                   r_config.render_scale);
-  }
-  else {
+    glViewport(
+        0, 0, static_cast<int>(r_config.window_size.x) / r_config.render_scale,
+        static_cast<int>(r_config.window_size.y) / r_config.render_scale);
+  } else {
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glViewport(0, 0, static_cast<int>(r_config.window_size.x),
-      static_cast<int>(r_config.window_size.y));
-  }  
+               static_cast<int>(r_config.window_size.y));
+  }
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
   glDisable(GL_DEPTH_TEST);
   shader->Use();

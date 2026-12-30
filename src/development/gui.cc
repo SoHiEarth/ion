@@ -1,9 +1,7 @@
 #include "ion/development/gui.h"
-#include <functional>
 #include <imgui.h>
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
-#include <memory>
 
 static ImGuiContext *g_SharedImGuiContext = nullptr;
 void *ion_gui_alloc(size_t size, void *user_data) { return malloc(size); }
@@ -19,11 +17,11 @@ void ion::gui::Init(GLFWwindow *window) {
   ImGui::SetAllocatorFunctions(ion_gui_alloc, ion_gui_free, user_data);
   g_SharedImGuiContext = ImGui::CreateContext();
   ImGui::SetCurrentContext(g_SharedImGuiContext);
-  ImGuiIO& imgui_io = ImGui::GetIO();
+  ImGuiIO &imgui_io = ImGui::GetIO();
   imgui_io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
   imgui_io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
   imgui_io.ConfigFlags |= ImGuiConfigFlags_IsSRGB;
-  ImGuiStyle& style = ImGui::GetStyle();
+  ImGuiStyle &style = ImGui::GetStyle();
   style.WindowRounding = GUI_ROUNDING_MORE;
   style.ChildRounding = GUI_ROUNDING_MORE;
   style.FrameRounding = GUI_ROUNDING_LESS;

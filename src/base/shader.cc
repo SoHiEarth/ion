@@ -1,6 +1,6 @@
+#include "ion/log.h"
 #define OPENGL_LOG_SIZE 512
 #include "ion/shader.h"
-#include "ion/error_code.h"
 #include <array>
 #include <filesystem>
 #include <fstream>
@@ -58,7 +58,7 @@ std::string _ShaderInternalReadFile(std::filesystem::path path) {
     file.close();
     data = stream.str();
   } catch (std::ifstream::failure e) {
-    printf("File read fail: %s, %d\n", path.string().c_str(), FILE_READ_FAIL);
+    ion::log::Error(std::format("File read fail: {}", path.string()));
   }
   return data;
 }
@@ -79,20 +79,18 @@ Shader::Shader(std::filesystem::path new_path, std::string_view new_id)
   glGetShaderiv(vertex, GL_COMPILE_STATUS, &success);
   if (!success) {
     glGetShaderInfoLog(vertex, info_log.size(), nullptr, info_log.data());
-    printf("Error while compiling vertex shader %s\n",
-           (path / "vs.glsl").c_str());
-    printf("%s\n", info_log.data());
-    printf("%d\n", VERTEX_COMPILATION_FAIL);
+    ion::log::Error(std::format("Failed to compile vertex shader {}",
+                                (path / "vs.glsl").c_str()));
+    ion::log::Info(std::format("{}", info_log.data()));
   }
   glShaderSource(fragment, 1, &fragment_code_char, nullptr);
   glCompileShader(fragment);
   glGetShaderiv(fragment, GL_COMPILE_STATUS, &success);
   if (!success) {
     glGetShaderInfoLog(fragment, 512, nullptr, info_log.data());
-    printf("Error while compiling fragment shader %s\n",
-           (path / "fs.glsl").c_str());
-    printf("%s\n", info_log.data());
-    printf("%d\n", FRAGMENT_COMPILATION_FAIL);
+    ion::log::Error(std::format("Failed to compile fragment shader {}",
+                                (path / "fs.glsl").c_str()));
+    ion::log::Info(std::format("{}", info_log.data()));
   }
   program = glCreateProgram();
   glAttachShader(program, vertex);
@@ -101,8 +99,9 @@ Shader::Shader(std::filesystem::path new_path, std::string_view new_id)
   glGetProgramiv(program, GL_LINK_STATUS, &success);
   if (!success) {
     glGetProgramInfoLog(program, 512, nullptr, info_log.data());
-    printf("%s\n", info_log.data());
-    printf("%d\n", SHADER_PROGRAM_LINK_FAIL);
+    ion::log::Error(std::format("Failed to link shader program {}",
+                                (path / "shader_program").c_str()));
+    ion::log::Info(std::format("{}", info_log.data()));
   }
   glDeleteShader(vertex);
   glDeleteShader(fragment);

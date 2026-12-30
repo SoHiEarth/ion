@@ -2,8 +2,6 @@
 #include "ion/assets.h"
 #include "ion/base_pipeline.h"
 #include "ion/development/gui.h"
-#include "ion/development/id.h"
-#include "ion/development/package.h"
 #include "ion/physics.h"
 #include "ion/shader.h"
 #include "ion/systems.h"
@@ -102,14 +100,6 @@ static void IOInspector(std::shared_ptr<World> &world) {
         tinyfd_saveFileDialog("Save World", nullptr, 0, nullptr, nullptr);
     if (path) {
       ion::res::SaveAsset(path, world);
-    }
-  }
-  ImGui::SameLine();
-  if (ImGui::Button("Package")) {
-    auto path = tinyfd_selectFolderDialog("Select Output Directory", nullptr);
-    if (path) {
-      auto package_data = ion::dev::PackageData{GetWorldPaths(), path};
-      ion::dev::Packer::CreatePackaged(package_data);
     }
   }
   ImGui::End();

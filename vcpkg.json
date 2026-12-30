@@ -3,6 +3,10 @@
   "version-string": "1.0.0",
   "dependencies": [
     "box2d",
+    {
+      "name": "fmt",
+      "version>=":  "11.2.0"
+    },
     "glad",
     "glfw3",
     "glm",
