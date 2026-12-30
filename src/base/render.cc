@@ -299,16 +299,17 @@ void ion::render::DestroyShader(std::shared_ptr<Shader> shader) {
 void ion::render::DrawWorld(const std::shared_ptr<World>& world,
                             RenderPass pass) {
   for (auto& [entity_id, camera] : world->GetComponentSet<Camera>()) {
+    if (camera->follow_transform)
+      world->GetComponent<Transform>(entity_id) = camera->follow_transform;
     glm::mat4 view =
         GetModelFromTransform(world->GetComponent<Transform>(entity_id));
     view = glm::translate(view, glm::vec3{0.0, 0.0, -3.0});
-    float ortho_scale = 10.0F;
     auto projection = glm::ortho(
-        -ortho_scale *
+        -camera->ortho_scale *
             (ion::render::GetWindowSize().x / ion::render::GetWindowSize().y),
-        ortho_scale *
+        camera->ortho_scale *
             (ion::render::GetWindowSize().x / ion::render::GetWindowSize().y),
-        -ortho_scale, ortho_scale, 0.1F, 100.0F);
+        -camera->ortho_scale, camera->ortho_scale, 0.1F, 100.0F);
     for (auto& [entity_id, transform] : world->GetComponentSet<Transform>()) {
       auto renderable = world->GetComponent<Renderable>(entity_id);
       if (renderable) {

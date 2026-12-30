@@ -40,7 +40,10 @@ struct Light {
   glm::vec3 color = glm::vec3(1.0F, 1.0F, 1.0F);
 };
 
-struct Camera {};
+struct Camera {
+  float ortho_scale = 10.0F;
+  std::shared_ptr<Transform> follow_transform;
+};
 
 struct Script {
   std::string path;
