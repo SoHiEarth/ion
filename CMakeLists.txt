@@ -1,5 +1,10 @@
 cmake_minimum_required(VERSION 3.21)
 project(ion VERSION 1.0 DESCRIPTION "ion")
+
+string(TIMESTAMP BUILD_TIMESTAMP "%Y%m%d-%H%M%S")
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
+
 set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
 find_package(box2d CONFIG REQUIRED)
 find_package(glad CONFIG REQUIRED)
@@ -12,10 +17,19 @@ find_package(tinyfiledialogs CONFIG REQUIRED)
 find_package(Python3 COMPONENTS Development REQUIRED)
 find_package(pugixml CONFIG REQUIRED)
 
-add_library(ion-base SHARED)
-target_compile_features(ion-base PRIVATE cxx_std_20)
-target_compile_definitions(ion-base PRIVATE ION_EXPORTS)
-target_compile_definitions(ion-base PRIVATE ION_BUILD_VERSION="${PROJECT_VERSION}")
+add_library(ion-base STATIC)
+add_library(ion::base ALIAS ion-base)
+
+set_target_properties(ion-base PROPERTIES
+    EXPORT_NAME base
+    VERSION ${PROJECT_VERSION}
+    SOVERSION ${PROJECT_VERSION_MAJOR}
+)
+target_compile_features(ion-base PUBLIC cxx_std_20)
+target_compile_definitions(ion-base PRIVATE
+  ION_BUILD_VERSION="${PROJECT_VERSION}"
+  ION_BUILD_TIMESTAMP="${BUILD_TIMESTAMP}"
+)
 target_sources(ion-base PRIVATE
   src/base/assets.cc
   src/base/base_pipeline.cc
@@ -28,9 +42,12 @@ target_sources(ion-base PRIVATE
   src/base/physics.cc
   src/base/world.cc
 )
-set_target_properties(ion-base PROPERTIES PRIVATE ${PROJECT_VERSION})
-set_target_properties(ion-base PROPERTIES PRIVATE ${PROJECT_VERSION_MAJOR})
-target_include_directories(ion-base PRIVATE ${CMAKE_SOURCE_DIR}/include)
+
+target_include_directories(ion-base PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+)
+
 target_link_libraries(ion-base PUBLIC
     box2d::box2d
     glad::glad
@@ -43,25 +60,45 @@ target_link_libraries(ion-base PUBLIC
     pugixml::pugixml
 )
 
-add_library(ion-game SHARED)
-target_compile_features(ion-game PRIVATE cxx_std_20)
-target_compile_definitions(ion-game PRIVATE ION_EXPORTS)
-target_compile_definitions(ion-game PRIVATE ION_BUILD_VERSION="${PROJECT_VERSION}")
-target_sources(ion-game PRIVATE
-  src/game/game.cc
+install(TARGETS ion-base EXPORT ion-base-targets
+  LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+  INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
 )
-set_target_properties(ion-game PROPERTIES VERSION ${PROJECT_VERSION})
-set_target_properties(ion-game PROPERTIES SOVERSION ${PROJECT_VERSION_MAJOR})
-target_include_directories(ion-game PRIVATE ${CMAKE_SOURCE_DIR}/include)
-target_link_libraries(ion-game PUBLIC
-    ion-base
+
+install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(EXPORT ion-base-targets
+  FILE ion-base-targets.cmake
+  NAMESPACE ion::
+  DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/ion-base
 )
+
+configure_package_config_file(
+  ${CMAKE_CURRENT_LIST_DIR}/cmake/ion-base-config.cmake.in
+  ${CMAKE_CURRENT_BINARY_DIR}/ion-base-config.cmake
+  INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/ion-base
+)
+
+write_basic_package_version_file(
+  ${CMAKE_CURRENT_BINARY_DIR}/ion-base-config-version.cmake
+  VERSION ${PROJECT_VERSION}
+  COMPATIBILITY AnyNewerVersion
+)
+
+install(FILES
+  ${CMAKE_CURRENT_BINARY_DIR}/ion-base-config.cmake
+  ${CMAKE_CURRENT_BINARY_DIR}/ion-base-config-version.cmake
+  DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/ion-base
+)
+
 
 add_executable(ion-development)
 target_compile_features(ion-development PRIVATE cxx_std_20)
 target_sources(ion-development PRIVATE
   src/development/gui.cc
   src/development/package.cc
+  src/development/id.cc
   src/development/inspector.cc
   src/development/main.cc
   src/development/startwindow.cc
@@ -76,18 +113,4 @@ target_include_directories(ion-development PRIVATE ${CMAKE_SOURCE_DIR}/include)
 target_link_libraries(ion-development PUBLIC
     imgui::imgui
     ion-base
-    ion-game
-)
-
-add_executable(ion-run)
-target_compile_features(ion-run PRIVATE cxx_std_20)
-target_sources(ion-run PRIVATE
-  src/run/runner.cc
-)
-target_compile_definitions(ion-run PRIVATE ION_BUILD_VERSION="${PROJECT_VERSION}")
-set_target_properties(ion-run PROPERTIES VERSION ${PROJECT_VERSION})
-target_include_directories(ion-run PRIVATE ${CMAKE_SOURCE_DIR}/include)
-target_link_libraries(ion-run PRIVATE
-    ion-base
-    ion-game
 )

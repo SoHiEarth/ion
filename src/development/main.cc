@@ -3,7 +3,7 @@
 #include "ion/development/gui.h"
 #include "ion/development/inspector.h"
 #include "ion/development/startwindow.h"
-#include "ion/game/game.h"
+// #include "ion/game/game.h"
 #include "ion/physics.h"
 #include "ion/render.h"
 #include "ion/script.h"
@@ -33,9 +33,9 @@ static void RegisterAllSystems() {
   ion::systems::RegisterSystem(
       {"Physics System", ion::systems::UpdatePhase::UPDATE,
        ion::systems::UpdateCondition::WHEN_PLAYING, ion::physics::Update});
-  ion::systems::RegisterSystem(
-      {"Game System", ion::systems::UpdatePhase::UPDATE,
-       ion::systems::UpdateCondition::WHEN_PLAYING, ion::game::Update});
+  //  ion::systems::RegisterSystem(
+  //      {"Game System", ion::systems::UpdatePhase::UPDATE,
+  //       ion::systems::UpdateCondition::WHEN_PLAYING, ion::game::Update});
 }
 
 int main() {
@@ -70,7 +70,8 @@ int main() {
       glfwPollEvents();
       ion::systems::UpdateSystems(world, ion::systems::UpdatePhase::PRE_UPDATE);
       ion::gui::NewFrame();
-      ion::dev::ui::RenderInspector(world, defaults, pipeline, pipeline_settings);
+      ion::dev::ui::RenderInspector(world, defaults, pipeline,
+                                    pipeline_settings);
       ion::systems::UpdateSystems(world, ion::systems::UpdatePhase::UPDATE);
       pipeline.Render(world, pipeline_settings);
       ion::render::UnbindFramebuffer();
