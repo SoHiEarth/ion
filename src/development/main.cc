@@ -3,7 +3,6 @@
 #include "ion/development/gui.h"
 #include "ion/development/inspector.h"
 #include "ion/development/startwindow.h"
-// #include "ion/game/game.h"
 #include "ion/physics.h"
 #include "ion/render.h"
 #include "ion/script.h"
@@ -33,9 +32,6 @@ static void RegisterAllSystems() {
   ion::systems::RegisterSystem(
       {"Physics System", ion::systems::UpdatePhase::UPDATE,
        ion::systems::UpdateCondition::WHEN_PLAYING, ion::physics::Update});
-  //  ion::systems::RegisterSystem(
-  //      {"Game System", ion::systems::UpdatePhase::UPDATE,
-  //       ion::systems::UpdateCondition::WHEN_PLAYING, ion::game::Update});
 }
 
 int main() {

@@ -139,7 +139,7 @@ static void WorldInspector(std::shared_ptr<World> &world, Defaults &defaults) {
       for (auto &[id, transform] : world->GetComponentSet<Transform>()) {
         if (ImGui::Selectable(std::format("Entity {}", id).c_str(),
                               selected_entity == id,
-                              ImGuiSelectableFlags_DontClosePopups)) {
+                              ImGuiSelectableFlags_NoAutoClosePopups)) {
           selected_entity = id;
         }
       }
@@ -163,7 +163,7 @@ static void WorldInspector(std::shared_ptr<World> &world, Defaults &defaults) {
       for (auto &[id, transform] : world->GetComponentSet<Transform>()) {
         if (ImGui::Selectable(std::format("Entity {}", id).c_str(),
                               selected_entity == id,
-                              ImGuiSelectableFlags_DontClosePopups)) {
+                              ImGuiSelectableFlags_NoAutoClosePopups)) {
           selected_entity = id;
         }
       }
