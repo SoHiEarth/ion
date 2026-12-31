@@ -14,7 +14,6 @@ find_package(fmt CONFIG REQUIRED)
 find_package(glad CONFIG REQUIRED)
 find_package(glfw3 CONFIG REQUIRED)
 find_package(glm CONFIG REQUIRED)
-find_package(ImGui CONFIG REQUIRED)
 find_package(OpenGL REQUIRED)
 find_package(Stb REQUIRED)
 find_package(tinyfiledialogs CONFIG REQUIRED)
@@ -99,6 +98,7 @@ install(FILES
 )
 
 
+find_package(ImGui CONFIG REQUIRED)
 add_executable(ion-development)
 target_compile_features(ion-development PRIVATE cxx_std_20)
 target_sources(ion-development PRIVATE
@@ -114,7 +114,7 @@ target_compile_definitions(ion-development PRIVATE
 )
 set_target_properties(ion-development PROPERTIES VERSION ${PROJECT_VERSION})
 target_include_directories(ion-development PRIVATE ${CMAKE_SOURCE_DIR}/include)
-target_link_libraries(ion-development PUBLIC
+target_link_libraries(ion-development PRIVATE
     imgui::imgui
     ion-base
 )
