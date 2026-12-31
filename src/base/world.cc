@@ -1,5 +1,7 @@
 #include "ion/world.h"
 
+#include <cstring>
+#include <format>
 #include <memory>
 #include <pugixml.hpp>
 

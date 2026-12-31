@@ -2,11 +2,11 @@
 
 #include <glad/glad.h>
 
+#include <format>
 #include <memory>
 
 #include "ion/assets.h"
 #include "ion/render.h"
-
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 
