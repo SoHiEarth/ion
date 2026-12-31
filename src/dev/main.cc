@@ -7,9 +7,9 @@
 
 #include "ion/assets.h"
 #include "ion/base_pipeline.h"
-#include "ion/development/gui.h"
-#include "ion/development/inspector.h"
-#include "ion/development/startwindow.h"
+#include "ion/dev/gui.h"
+#include "ion/dev/inspector.h"
+#include "ion/dev/startwindow.h"
 #include "ion/log.h"
 #include "ion/physics.h"
 #include "ion/render.h"

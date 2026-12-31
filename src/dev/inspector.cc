@@ -1,4 +1,4 @@
-#include "ion/development/inspector.h"
+#include "ion/dev/inspector.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -14,7 +14,7 @@
 
 #include "ion/assets.h"
 #include "ion/base_pipeline.h"
-#include "ion/development/gui.h"
+#include "ion/dev/gui.h"
 #include "ion/physics.h"
 #include "ion/shader.h"
 #include "ion/systems.h"

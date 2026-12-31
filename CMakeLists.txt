@@ -99,22 +99,22 @@ install(FILES
 
 
 find_package(ImGui CONFIG REQUIRED)
-add_executable(ion-development)
-target_compile_features(ion-development PRIVATE cxx_std_20)
-target_sources(ion-development PRIVATE
-  src/development/gui.cc
-  src/development/inspector.cc
-  src/development/main.cc
-  src/development/startwindow.cc
+add_executable(ion-dev)
+target_compile_features(ion-dev PRIVATE cxx_std_20)
+target_sources(ion-dev PRIVATE
+  src/dev/gui.cc
+  src/dev/inspector.cc
+  src/dev/main.cc
+  src/dev/startwindow.cc
 )
-target_compile_definitions(ion-development PRIVATE
+target_compile_definitions(ion-dev PRIVATE
   ION_BUILD_VERSION="${PROJECT_VERSION}"
   ION_DEVELOPMENT
   ION_IMPORTS
 )
-set_target_properties(ion-development PROPERTIES VERSION ${PROJECT_VERSION})
-target_include_directories(ion-development PRIVATE ${CMAKE_SOURCE_DIR}/include)
-target_link_libraries(ion-development PRIVATE
+set_target_properties(ion-dev PROPERTIES VERSION ${PROJECT_VERSION})
+target_include_directories(ion-dev PRIVATE ${CMAKE_SOURCE_DIR}/include)
+target_link_libraries(ion-dev PRIVATE
     imgui::imgui
     ion-base
 )

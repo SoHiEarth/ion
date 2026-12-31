@@ -1,11 +1,11 @@
-#include "ion/development/startwindow.h"
+#include "ion/dev/startwindow.h"
 
 #include <tinyfiledialogs/tinyfiledialogs.h>
 
 #include <memory>
 
 #include "ion/assets.h"
-#include "ion/development/gui.h"
+#include "ion/dev/gui.h"
 #include "ion/render.h"
 
 std::shared_ptr<World> ion::gui::StartWindow() {
