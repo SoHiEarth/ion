@@ -1,5 +1,6 @@
 #include "ion/gpu_data.h"
 
+#include <format>
 #include <memory>
 #include <pugixml.hpp>
 #include <stdexcept>
