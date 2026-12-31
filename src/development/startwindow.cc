@@ -2,6 +2,8 @@
 
 #include <tinyfiledialogs/tinyfiledialogs.h>
 
+#include <memory>
+
 #include "ion/assets.h"
 #include "ion/development/gui.h"
 #include "ion/render.h"
@@ -28,7 +30,7 @@ std::shared_ptr<World> ion::gui::StartWindow() {
       case ion::gui::STARTWINDOW_LATEFUNC::kNewWorldDialog:
         path = tinyfd_saveFileDialog("New World", nullptr, 0, nullptr, nullptr);
         if (path) {
-          return ion::res::CreateAsset<World>(path);
+          return std::make_shared<World>(path);
         }
         func = ion::gui::STARTWINDOW_LATEFUNC::kUnspecified;
 
@@ -37,7 +39,7 @@ std::shared_ptr<World> ion::gui::StartWindow() {
         path = tinyfd_openFileDialog("Open World", nullptr, 0, nullptr, nullptr,
                                      0);
         if (path) {
-          return ion::res::LoadAsset<World>(path);
+          return std::make_shared<World>(path);
         }
         func = ion::gui::STARTWINDOW_LATEFUNC::kUnspecified;
 

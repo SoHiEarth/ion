@@ -13,6 +13,7 @@
 #include <string>
 #include <utility>
 
+#include "ion/assets.h"
 #include "ion/shader.h"
 
 void Shader::Use() const { glUseProgram(program_); }
@@ -70,8 +71,13 @@ std::string ShaderInternalReadFile(const std::filesystem::path& path) {
 }
 }  // namespace
 
-Shader::Shader(std::filesystem::path path, std::string_view id)
-    : path_(std::move(std::move(path))), id_(id) {
+Shader::Shader(const std::filesystem::path& path) {
+  auto it = ion::shaders.find(path.string());
+  if (it != ion::shaders.end()) {
+    program_ = it->second->GetProgram();
+    id_ = it->second->GetID();
+    return;
+  }
   unsigned int vertex;
   unsigned int fragment;
   int success;
@@ -113,4 +119,6 @@ Shader::Shader(std::filesystem::path path, std::string_view id)
   }
   glDeleteShader(vertex);
   glDeleteShader(fragment);
+
+  ion::shaders.insert({path.string(), std::shared_ptr<Shader>(this)});
 }

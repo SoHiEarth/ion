@@ -43,10 +43,6 @@ void RegisterAllSystems() {
 }  // namespace
 
 int main() {
-  if (!ion::res::CheckApplicationStructure()) {
-    ion::log::Error("Failed to verify application files.");
-    return -1;
-  }
   try {
     Init();
     RegisterAllSystems();

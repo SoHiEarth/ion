@@ -2,12 +2,12 @@
 
 #include "ion/assets.h"
 #include "ion/render.h"
+#include "ion/shader.h"
+#include "ion/texture.h"
 
 Defaults::Defaults() {
-  default_color =
-      ion::res::LoadAsset<Texture>("assets/test_sprite/color.png"),
-  default_normal =
-      ion::res::LoadAsset<Texture>("assets/test_sprite/normal.png"),
-  default_shader = ion::res::LoadAsset<Shader>("assets/texture_shader"),
-  default_data = ion::res::LoadAsset<GPUData>("assets/default_quad");
+  default_color = std::make_shared<Texture>("assets/test_sprite/color.png"),
+  default_normal = std::make_shared<Texture>("assets/test_sprite/normal.png"),
+  default_shader = std::make_shared<Shader>("assets/texture_shader"),
+  default_data = std::make_shared<GPUData>("assets/default_quad");
 }

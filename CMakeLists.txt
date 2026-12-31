@@ -39,6 +39,7 @@ target_sources(ion-base PRIVATE
   src/base/base_pipeline.cc
   src/base/defaults.cc
   src/base/log.cc
+  src/base/gpu_data.cc
   src/base/shader.cc
   src/base/script.cc
   src/base/systems.cc

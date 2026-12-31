@@ -4,7 +4,6 @@
 #include <filesystem>
 #include <map>
 #include <memory>
-#include <utility>
 
 #include "component.h"
 #include "render.h"
@@ -26,8 +25,9 @@ struct World {
   std::filesystem::path world_path_;
 
  public:
-  explicit World(std::filesystem::path path)
-      : world_path_(std::move(std::move(path))) {}
+  explicit World(const std::filesystem::path& path);
+  void Save(const std::filesystem::path& path);
+
   std::filesystem::path GetWorldPath() const { return world_path_; }
   std::map<EntityID, std::string>& GetMarkers();
   // Creates a new entity and returns its ID

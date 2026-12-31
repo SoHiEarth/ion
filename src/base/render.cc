@@ -280,7 +280,7 @@ ion::render::GetFramebuffers() {
 void ion::render::BindTexture(const std::shared_ptr<Texture>& texture,
                               int slot) {
   glActiveTexture(GL_TEXTURE0 + slot);
-  glBindTexture(GL_TEXTURE_2D, texture->texture);
+  glBindTexture(GL_TEXTURE_2D, texture->GetTexture());
 }
 void ion::render::BindTexture(const std::shared_ptr<Framebuffer>& framebuffer,
                               int slot) {
@@ -325,9 +325,9 @@ void ion::render::DrawWorld(const std::shared_ptr<World>& world,
                                        GetModelFromTransform(transform));
         glActiveTexture(GL_TEXTURE0);
         if (pass == kRenderPassColor) {
-          glBindTexture(GL_TEXTURE_2D, renderable->color->texture);
+          glBindTexture(GL_TEXTURE_2D, renderable->color->GetTexture());
         } else if (pass == kRenderPassNormal && renderable->normal) {
-          glBindTexture(GL_TEXTURE_2D, renderable->normal->texture);
+          glBindTexture(GL_TEXTURE_2D, renderable->normal->GetTexture());
         }
         renderable->shader->SetUniform("sample", 0);
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr);

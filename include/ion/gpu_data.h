@@ -2,8 +2,8 @@
 #define ION_BASE_GPU_DATA_H
 
 #include <cstdint>
+#include <filesystem>
 #include <string>
-#include <utility>
 #include <vector>
 
 enum class DataType : std::uint8_t { kInt, kUnsignedInt, kFloat };
@@ -24,7 +24,7 @@ struct DataDescriptor {
 
 struct GPUData {
  private:
-  const DataDescriptor descriptor_;
+  DataDescriptor descriptor_;
   std::string id_;
 
  public:
@@ -33,8 +33,7 @@ struct GPUData {
   unsigned int element_buffer = 0;
   const std::string& GetID() const { return id_; }
   const DataDescriptor& GetDescriptor() const { return descriptor_; }
-  GPUData(DataDescriptor desc, std::string_view new_id)
-      : descriptor_(std::move(desc)), id_(new_id) {}
+  explicit GPUData(const std::filesystem::path& path);
 };
 
 #endif  // ION_BASE_GPU_DATA_H
