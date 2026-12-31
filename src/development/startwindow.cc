@@ -30,7 +30,7 @@ std::shared_ptr<World> ion::gui::StartWindow() {
       case ion::gui::STARTWINDOW_LATEFUNC::kNewWorldDialog:
         path = tinyfd_saveFileDialog("New World", nullptr, 0, nullptr, nullptr);
         if (path) {
-          return std::make_shared<World>(path);
+          return World::Create(path);
         }
         func = ion::gui::STARTWINDOW_LATEFUNC::kUnspecified;
 
@@ -39,7 +39,7 @@ std::shared_ptr<World> ion::gui::StartWindow() {
         path = tinyfd_openFileDialog("Open World", nullptr, 0, nullptr, nullptr,
                                      0);
         if (path) {
-          return std::make_shared<World>(path);
+          return World::Create(path);
         }
         func = ion::gui::STARTWINDOW_LATEFUNC::kUnspecified;
 

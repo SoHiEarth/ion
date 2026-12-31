@@ -71,13 +71,14 @@ std::string ShaderInternalReadFile(const std::filesystem::path& path) {
 }
 }  // namespace
 
-Shader::Shader(const std::filesystem::path& path) {
+Shader::Shader(const std::filesystem::path& path) { path_ = path; }
+
+std::shared_ptr<Shader> Shader::Create(const std::filesystem::path& path) {
   auto it = ion::shaders.find(path.string());
   if (it != ion::shaders.end()) {
-    program_ = it->second->GetProgram();
-    id_ = it->second->GetID();
-    return;
+    return it->second;
   }
+  auto shader = std::shared_ptr<Shader>(new Shader(path));
   unsigned int vertex;
   unsigned int fragment;
   int success;
@@ -106,19 +107,19 @@ Shader::Shader(const std::filesystem::path& path) {
                                 (path / "fs.glsl").c_str()));
     ion::log::Info(std::format("{}", info_log.data()));
   }
-  program_ = glCreateProgram();
-  glAttachShader(program_, vertex);
-  glAttachShader(program_, fragment);
-  glLinkProgram(program_);
-  glGetProgramiv(program_, GL_LINK_STATUS, &success);
+  shader->program_ = glCreateProgram();
+  glAttachShader(shader->program_, vertex);
+  glAttachShader(shader->program_, fragment);
+  glLinkProgram(shader->program_);
+  glGetProgramiv(shader->program_, GL_LINK_STATUS, &success);
   if (!success) {
-    glGetProgramInfoLog(program_, 512, nullptr, info_log.data());
+    glGetProgramInfoLog(shader->program_, 512, nullptr, info_log.data());
     ion::log::Error(
         std::format("Failed to link shader program {}", path.c_str()));
     ion::log::Info(std::format("{}", info_log.data()));
   }
   glDeleteShader(vertex);
   glDeleteShader(fragment);
-
-  ion::shaders.insert({path.string(), std::shared_ptr<Shader>(this)});
+  ion::shaders.insert({path.string(), shader});
+  return shader;
 }

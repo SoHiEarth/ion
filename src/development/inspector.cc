@@ -95,7 +95,7 @@ void IOInspector(std::shared_ptr<World>& world) {
     auto* path =
         tinyfd_openFileDialog("Open World", nullptr, 0, nullptr, nullptr, 0);
     if (path) {
-      auto new_world = std::make_shared<World>(path);
+      auto new_world = World::Create(path);
       std::swap(world, new_world);
     }
   }
@@ -380,7 +380,7 @@ void AssetInspector(std::shared_ptr<World>& world) {
     ImGui::Image(ion::textures.at(id)->GetTexture(), ImVec2(100, 100));
     if (ImGui::IsItemHovered()) {
       ImGui::BeginTooltip();
-      ImGui::Text("ID: %s", texture->GetID().c_str());
+      ImGui::Text("Path: %s", texture->GetPath().c_str());
       ImGui::EndTooltip();
     }
     if (ImGui::BeginDragDropSource(ImGuiDragDropFlags_SourceAllowNullID)) {
@@ -392,17 +392,16 @@ void AssetInspector(std::shared_ptr<World>& world) {
   }
   ImGui::SeparatorText("Shaders");
   if (ImGui::Button("Load Shader")) {
-    auto* file_char =
-        tinyfd_openFileDialog("Load Shader", nullptr, 0, nullptr, nullptr, 0);
+    auto* file_char = tinyfd_selectFolderDialog("Load Shader", nullptr);
     if (file_char) {
-      Shader(std::filesystem::path(file_char));
+      Shader::Create(std::filesystem::path(file_char));
     }
   }
   for (const auto& [id, shader] : ion::shaders) {
     ImGui::Text("Shader: %s", id.c_str());
     if (ImGui::IsItemHovered()) {
       ImGui::BeginTooltip();
-      ImGui::Text("ID: %s", shader->GetID().c_str());
+      ImGui::Text("Path: %s", shader->GetPath().c_str());
       ImGui::EndTooltip();
     }
     if (ImGui::BeginDragDropSource(ImGuiDragDropFlags_SourceAllowNullID)) {
@@ -416,7 +415,7 @@ void AssetInspector(std::shared_ptr<World>& world) {
     auto* file_char =
         tinyfd_openFileDialog("Load GPU Data", nullptr, 0, nullptr, nullptr, 0);
     if (file_char) {
-      GPUData(std::filesystem::path(file_char));
+      GPUData::Create(std::filesystem::path(file_char));
     }
   }
   for (const auto& [id, gpu_data] : ion::gpu_datas) {
@@ -432,12 +431,12 @@ void AssetInspector(std::shared_ptr<World>& world) {
     auto* file_char =
         tinyfd_openFileDialog("Load World", nullptr, 0, nullptr, nullptr, 0);
     if (file_char) {
-      World(std::filesystem::path(file_char));
+      World::Create(std::filesystem::path(file_char));
     }
   }
   for (const auto& [id, selected_world] : ion::worlds) {
     if (ImGui::Selectable(std::format("World: {}", id).c_str())) {
-      auto new_world = std::make_shared<World>(world->GetWorldPath());
+      auto new_world = World::Create(world->GetWorldPath());
       std::swap(world, new_world);
     }
   }

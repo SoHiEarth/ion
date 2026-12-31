@@ -2,17 +2,17 @@
 #define ION_BASE_TEXTURE_H
 
 #include <filesystem>
-#include <string>
 
 struct Texture {
-  std::string id_;
+  std::filesystem::path path_;
   unsigned int texture_ = 0;
+  explicit Texture(const std::filesystem::path& path);
 
  public:
-  std::string GetID() const { return id_; }
+  std::filesystem::path GetPath() const { return path_; }
   unsigned int GetTexture() const { return texture_; }
   void Use() const;
-  explicit Texture(const std::filesystem::path& path);
+  static std::shared_ptr<Texture> Create(const std::filesystem::path& path);
 };
 
 #endif  // ION_BASE_TEXTURE_H

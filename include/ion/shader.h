@@ -7,15 +7,16 @@
 struct Shader {
  private:
   unsigned int program_;
-  std::string id_;
+  std::filesystem::path path_;
+  explicit Shader(const std::filesystem::path& path);
 
  public:
   void Use() const;
-  std::string GetID() const { return id_; }
+  std::string GetPath() const { return path_; }
   unsigned int GetProgram() const;
   template <typename T>
   int SetUniform(std::string_view name, T value);
-  explicit Shader(const std::filesystem::path& path);
+  static std::shared_ptr<Shader> Create(const std::filesystem::path& path);
 };
 
 #endif  // ION_BASE_SHADER_H

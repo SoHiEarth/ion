@@ -6,8 +6,8 @@
 #include "ion/texture.h"
 
 Defaults::Defaults() {
-  default_color = std::make_shared<Texture>("assets/test_sprite/color.png"),
-  default_normal = std::make_shared<Texture>("assets/test_sprite/normal.png"),
-  default_shader = std::make_shared<Shader>("assets/texture_shader"),
-  default_data = std::make_shared<GPUData>("assets/default_quad");
+  default_color = Texture::Create("assets/test_sprite/color.png"),
+  default_normal = Texture::Create("assets/test_sprite/normal.png"),
+  default_shader = Shader::Create("assets/texture_shader"),
+  default_data = GPUData::Create("assets/default_quad");
 }

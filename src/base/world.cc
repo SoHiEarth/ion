@@ -3,6 +3,7 @@
 #include <memory>
 #include <pugixml.hpp>
 
+#include "ion/assets.h"
 #include "ion/log.h"
 #include "ion/physics.h"
 #include "ion/save_keys.h"
@@ -47,12 +48,21 @@ std::map<EntityID, std::shared_ptr<void*>>& World::GetComponentSet<void*>() {
   return custom_components_;
 }
 
-World::World(const std::filesystem::path& path) {
-  if (!std::filesystem::exists(path)) {
-    ion::log::Warn("World manifest does not exist: " + path.string());
-    ion::log::Info("Ignoring warning, recreating world manifest on save");
-    return;
+World::World(const std::filesystem::path& path) { path_ = path; }
+
+std::shared_ptr<World> World::Create(const std::filesystem::path& path) {
+  const auto key = path.string();
+  auto it = ion::worlds.find(key);
+  if (it != ion::worlds.end()) {
+    return it->second;
   }
+
+  if (!std::filesystem::exists(path)) {
+    ion::log::Warn("World manifest does not exist: " + path.string() +
+                   ", returning new world.");
+    return std::shared_ptr<World>(new World(path));
+  }
+  auto world = std::shared_ptr<World>(new World(path));
   pugi::xml_document doc{};
   doc.load_file(path.c_str());
   auto meta = doc.child(kIonSaveMetadata);
@@ -66,14 +76,14 @@ World::World(const std::filesystem::path& path) {
   for (auto marker_node : root.children(kIonSaveMarkerKey)) {
     auto id = marker_node.attribute(kIonSaveMarkerId).as_uint();
     const auto* value = marker_node.attribute(kIonSaveMarkerVal).as_string();
-    GetMarkers().insert({id, value});
+    world->GetMarkers().insert({id, value});
   }
   for (auto component_node : root.children(kIonSaveComponentKey)) {
     auto type = std::string(
         component_node.attribute(kIonSaveComponentType).as_string());
     auto id = component_node.attribute(kIonSaveEntityId).as_uint();
     if (type == kIonSaveTransformKey) {
-      auto transform = NewComponent<Transform>(id);
+      auto transform = world->NewComponent<Transform>(id);
       auto transform_node = component_node.child(kIonSaveTransformKey);
       transform->position.x =
           transform_node.attribute(kIonSaveTransformPosX).as_float();
@@ -86,23 +96,23 @@ World::World(const std::filesystem::path& path) {
       transform->scale.y = transform_node.attribute(kIonSaveTransformScaleY)
                                .as_float(transform->scale.y);
     } else if (type == kIonSaveRenderableKey) {
-      auto renderable = NewComponent<Renderable>(id);
+      auto renderable = world->NewComponent<Renderable>(id);
       auto renderable_node = component_node.child(kIonSaveRenderableKey);
-      renderable->color = std::make_shared<Texture>(
+      renderable->color = Texture::Create(
           renderable_node.attribute(kIonSaveRenderableColor).as_string());
-      renderable->normal = std::make_shared<Texture>(
+      renderable->normal = Texture::Create(
           renderable_node.attribute(kIonSaveRenderableColor).as_string());
-      renderable->shader = std::make_shared<Shader>(
+      renderable->shader = Shader::Create(
           renderable_node.attribute(kIonSaveRenderableShader).as_string());
-      renderable->data = std::make_shared<GPUData>(
+      renderable->data = GPUData::Create(
           renderable_node.attribute(kIonSaveRenderableGpuData).as_string());
     } else if (type == kIonSavePhysicsBodyKey) {
-      auto physics_body = NewComponent<PhysicsBody>(id);
+      auto physics_body = world->NewComponent<PhysicsBody>(id);
       auto physics_node = component_node.child(kIonSavePhysicsBodyKey);
       physics_body->body_id =
-          ion::physics::CreateBody(GetComponent<Transform>(id));
+          ion::physics::CreateBody(world->GetComponent<Transform>(id));
     } else if (type == kIonSaveLightKey) {
-      auto light = NewComponent<Light>(id);
+      auto light = world->NewComponent<Light>(id);
       auto light_node = component_node.child(kIonSaveLightKey);
       light->type = static_cast<LightType>(
           light_node.attribute(kIonSaveLightType).as_int());
@@ -120,9 +130,12 @@ World::World(const std::filesystem::path& path) {
       light->color.b =
           light_node.attribute(kIonSaveLightColorB).as_float(light->color.b);
     } else if (type == kIonSaveCameraKey) {
-      auto camera = NewComponent<Camera>(id);
+      auto camera = world->NewComponent<Camera>(id);
     }
   }
+
+  ion::worlds.insert({path.string(), world});
+  return world;
 }
 
 void World::Save(const std::filesystem::path& path) {
@@ -159,13 +172,13 @@ void World::Save(const std::filesystem::path& path) {
     component_node.append_attribute(kIonSaveEntityId) = entity_id;
     auto renderable_node = component_node.append_child(kIonSaveRenderableKey);
     renderable_node.append_attribute(kIonSaveRenderableColor) =
-        renderable->color->GetID().c_str();
+        renderable->color->GetPath().c_str();
     renderable_node.append_attribute(kIonSaveRenderableNormal) =
-        renderable->normal->GetID().c_str();
+        renderable->normal->GetPath().c_str();
     renderable_node.append_attribute(kIonSaveRenderableShader) =
-        renderable->shader->GetID().c_str();
+        renderable->shader->GetPath().c_str();
     renderable_node.append_attribute(kIonSaveRenderableGpuData) =
-        renderable->data->GetID().c_str();
+        renderable->data->GetPath().c_str();
   }
   for (const auto& [entity_id, physics_body] : GetComponentSet<PhysicsBody>()) {
     auto component_node = root.append_child(kIonSaveComponentKey);

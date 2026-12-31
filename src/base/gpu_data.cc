@@ -41,18 +41,19 @@ DataDescriptor LoadDataManifest(const std::filesystem::path& path) {
 }  // namespace
 
 GPUData::GPUData(const std::filesystem::path& path) {
-  auto it = ion::gpu_datas.find(path.string());
-  if (it != ion::gpu_datas.end()) {
-    descriptor_ = it->second->GetDescriptor();
-    id_ = it->second->GetID();
-    vertex_attrib = it->second->vertex_attrib;
-    vertex_buffer = it->second->vertex_buffer;
-    element_enabled = it->second->element_enabled;
-    element_buffer = it->second->element_buffer;
-    return;
-  }
   descriptor_ = LoadDataManifest(path);
-  id_ = path.string();
-  ion::render::ConfigureData(std::shared_ptr<GPUData>(this));
-  ion::gpu_datas.insert({path.string(), std::shared_ptr<GPUData>(this)});
+  path_ = path;
+}
+
+std::shared_ptr<GPUData> GPUData::Create(const std::filesystem::path& path) {
+  const auto key = path.string();
+  auto it = ion::gpu_datas.find(key);
+  if (it != ion::gpu_datas.end()) {
+    return it->second;
+  }
+
+  auto data = std::shared_ptr<GPUData>(new GPUData(path));
+  ion::render::ConfigureData(data);
+  ion::gpu_datas.insert({key, data});
+  return data;
 }

@@ -22,13 +22,14 @@ struct World {
   std::map<EntityID, std::shared_ptr<Light>> lights_;
   std::map<EntityID, std::shared_ptr<Script>> scripts_;
   std::map<EntityID, std::shared_ptr<void*>> custom_components_;
-  std::filesystem::path world_path_;
+  std::filesystem::path path_;
+  explicit World(const std::filesystem::path& path);
 
  public:
-  explicit World(const std::filesystem::path& path);
+  static std::shared_ptr<World> Create(const std::filesystem::path& path);
   void Save(const std::filesystem::path& path);
 
-  std::filesystem::path GetWorldPath() const { return world_path_; }
+  std::filesystem::path GetWorldPath() const { return path_; }
   std::map<EntityID, std::string>& GetMarkers();
   // Creates a new entity and returns its ID
   // Note: Adds a transform component after creating an entity

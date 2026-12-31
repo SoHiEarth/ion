@@ -17,14 +17,14 @@ BasePipeline::BasePipeline() {
       FramebufferInfo{.recreate_on_resize = true, .name = "Bloom 2"});
   output_buffer = ion::render::CreateFramebuffer(
       FramebufferInfo{.recreate_on_resize = true, .name = "Output"});
-  deferred_shader = std::make_shared<Shader>("assets/deferred_shader");
-  screen_shader = std::make_shared<Shader>("assets/screen_shader");
-  bloom_shader = std::make_shared<Shader>("assets/bloom_shader");
-  bloom_blur_shader = std::make_shared<Shader>("assets/bloom_blur_shader");
-  combine_shader = std::make_shared<Shader>("assets/bloom_combine_shader");
-  tonemap_shader = std::make_shared<Shader>("assets/tonemap_shader");
+  deferred_shader = Shader::Create("assets/deferred_shader");
+  screen_shader = Shader::Create("assets/screen_shader");
+  bloom_shader = Shader::Create("assets/bloom_shader");
+  bloom_blur_shader = Shader::Create("assets/bloom_blur_shader");
+  combine_shader = Shader::Create("assets/bloom_combine_shader");
+  tonemap_shader = Shader::Create("assets/tonemap_shader");
 
-  screen_data = std::make_shared<GPUData>("assets/screen_quad");
+  screen_data = GPUData::Create("assets/screen_quad");
 }
 
 void BasePipeline::Render(const std::shared_ptr<World>& world,
