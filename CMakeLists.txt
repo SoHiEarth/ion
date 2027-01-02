@@ -123,7 +123,7 @@ target_compile_definitions(ion-dev PRIVATE
 )
 set_target_properties(ion-dev PROPERTIES VERSION ${PROJECT_VERSION})
 target_include_directories(ion-dev PRIVATE ${CMAKE_SOURCE_DIR}/include)
-target_link_directories(ion-dev PUBLIC $<BUILD_INTERFACE:${FFMPEG_LIBRARY_DIRS}>)
+target_link_directories(ion-dev PRIVATE $<BUILD_INTERFACE:${FFMPEG_LIBRARY_DIRS}>)
 target_link_libraries(ion-dev PRIVATE
     imgui::imgui
     ion-base

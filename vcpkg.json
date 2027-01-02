@@ -19,6 +19,7 @@
         "opengl3-binding"
       ]
     },
+    "openal-soft",
     "opengl",
     "pugixml",
     "python3",
