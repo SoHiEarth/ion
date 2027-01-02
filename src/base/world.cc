@@ -6,6 +6,7 @@
 #include <pugixml.hpp>
 
 #include "ion/assets.h"
+#include "ion/component.h"
 #include "ion/log.h"
 #include "ion/physics.h"
 #include "ion/save_keys.h"
@@ -43,6 +44,12 @@ std::map<EntityID, std::shared_ptr<Light>>& World::GetComponentSet<Light>() {
 template <>
 std::map<EntityID, std::shared_ptr<Script>>& World::GetComponentSet<Script>() {
   return scripts_;
+}
+
+template <>
+std::map<EntityID, std::shared_ptr<VideoComponent>>&
+World::GetComponentSet<VideoComponent>() {
+  return videos_;
 }
 
 template <>

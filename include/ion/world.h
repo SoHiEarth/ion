@@ -21,6 +21,7 @@ struct World {
   std::map<EntityID, std::shared_ptr<Camera>> cameras_;
   std::map<EntityID, std::shared_ptr<Light>> lights_;
   std::map<EntityID, std::shared_ptr<Script>> scripts_;
+  std::map<EntityID, std::shared_ptr<VideoComponent>> videos_;
   std::map<EntityID, std::shared_ptr<void*>> custom_components_;
   std::filesystem::path path_;
   explicit World(const std::filesystem::path& path);

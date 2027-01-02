@@ -16,6 +16,7 @@ constexpr const char* kIonSavePhysicsBodyKey = "PhysicsBody";
 constexpr const char* kIonSaveLightKey = "Light";
 constexpr const char* kIonSaveCameraKey = "Camera";
 constexpr const char* kIonSaveScriptKey = "Script";
+constexpr const char* kIonSaveVideoKey = "Video";
 constexpr const char* kIonSaveTransformPosX = "pos_x";
 constexpr const char* kIonSaveTransformPosY = "pos_y";
 constexpr const char* kIonSaveTransformRotation = "rotation";
@@ -34,5 +35,4 @@ constexpr const char* kIonSaveLightIntensity = "intensity";
 constexpr const char* kIonSaveLightRadialFalloff = "radial_falloff";
 constexpr const char* kIonSaveLightVolumetricIntensity = "volumetric_intensity";
 constexpr const char* kIonSaveScriptPath = "script_path";
-
 #endif  // ION_BASE_SAVE_KEY_H

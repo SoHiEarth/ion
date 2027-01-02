@@ -11,6 +11,12 @@ include(CMakePackageConfigHelpers)
 set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
 find_package(box2d CONFIG REQUIRED)
 find_package(fmt CONFIG REQUIRED)
+find_package(FFMPEG REQUIRED COMPONENTS
+    avcodec
+    avformat
+    avutil
+    swscale
+)
 find_package(glad CONFIG REQUIRED)
 find_package(glfw3 CONFIG REQUIRED)
 find_package(glm CONFIG REQUIRED)
@@ -45,17 +51,20 @@ target_sources(ion-base PRIVATE
   src/base/render.cc
   src/base/texture.cc
   src/base/physics.cc
+  src/base/video.cc
   src/base/world.cc
 )
 
 target_include_directories(ion-base PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<BUILD_INTERFACE:${FFMPEG_INCLUDE_DIRS}>
   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
-
+target_link_directories(ion-base PUBLIC $<BUILD_INTERFACE:${FFMPEG_LIBRARY_DIRS}>)
 target_link_libraries(ion-base PUBLIC
     box2d::box2d
     fmt::fmt
+    ${FFMPEG_LIBRARIES}
     glad::glad
     glfw
     glm::glm
@@ -114,6 +123,7 @@ target_compile_definitions(ion-dev PRIVATE
 )
 set_target_properties(ion-dev PROPERTIES VERSION ${PROJECT_VERSION})
 target_include_directories(ion-dev PRIVATE ${CMAKE_SOURCE_DIR}/include)
+target_link_directories(ion-dev PUBLIC $<BUILD_INTERFACE:${FFMPEG_LIBRARY_DIRS}>)
 target_link_libraries(ion-dev PRIVATE
     imgui::imgui
     ion-base

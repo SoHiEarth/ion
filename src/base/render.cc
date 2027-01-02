@@ -7,9 +7,11 @@
 #include <imgui_impl_opengl3.h>
 #include <stb_image.h>
 
+#include <chrono>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <string>
+#include <thread>
 #include <utility>
 
 #include "ion/component.h"
@@ -17,6 +19,7 @@
 #include "ion/render.h"
 #include "ion/shader.h"
 #include "ion/texture.h"
+#include "ion/video.h"
 #include "ion/world.h"
 
 namespace ion::render::internal {
@@ -32,6 +35,7 @@ class RenderConfig {
   float camera_z = 3.0F;
   glm::vec3 clear_color = glm::vec3(0.0F, 0.0F, 0.0F);
 };
+
 RenderConfig& GetRenderConfig() {
   static RenderConfig config;
   return config;
@@ -42,6 +46,7 @@ void SizeCallback(GLFWwindow* /*window*/, int w, int h) {
   GetRenderConfig().window_size.y = h;
   ion::render::UpdateFramebuffers();
 }
+
 glm::mat4 GetModelFromTransform(const std::shared_ptr<Transform>& transform) {
   auto model = glm::mat4(1.0F);
   model =
@@ -53,6 +58,7 @@ glm::mat4 GetModelFromTransform(const std::shared_ptr<Transform>& transform) {
       glm::scale(model, glm::vec3(transform->scale.x, transform->scale.y, 1));
   return model;
 }
+
 GLenum GetTypeEnum(DataType type) {
   switch (type) {
     case DataType::kInt:
@@ -92,14 +98,20 @@ int ion::render::Init() {
   glfwSetFramebufferSizeCallback(internal::window, SizeCallback);
   return 0;
 }
+
 GLFWwindow* ion::render::GetWindow() { return internal::window; }
+
 glm::vec2 ion::render::GetWindowSize() { return GetRenderConfig().window_size; }
+
 int ion::render::GetRenderScale() { return GetRenderConfig().render_scale; }
+
 void ion::render::SetRenderScale(int scale) {
   GetRenderConfig().render_scale = scale;
   UpdateFramebuffers();
 }
+
 glm::vec3 ion::render::GetClearColor() { return GetRenderConfig().clear_color; }
+
 void ion::render::SetClearColor(glm::vec3 color) {
   GetRenderConfig().clear_color = color;
 }
@@ -131,6 +143,7 @@ void ion::render::ConfigureData(const std::shared_ptr<GPUData>& gpu_data) {
   }
   UnbindData();
 }
+
 void ion::render::DestroyData(const std::shared_ptr<GPUData>& data) {
   glDeleteVertexArrays(1, &data->vertex_attrib);
   glDeleteBuffers(1, &data->vertex_buffer);
@@ -138,6 +151,7 @@ void ion::render::DestroyData(const std::shared_ptr<GPUData>& data) {
     glDeleteBuffers(1, &data->element_buffer);
   }
 }
+
 void ion::render::BindData(const std::shared_ptr<GPUData>& data) {
   glBindVertexArray(data->vertex_attrib);
   glBindBuffer(GL_ARRAY_BUFFER, data->vertex_buffer);
@@ -145,6 +159,7 @@ void ion::render::BindData(const std::shared_ptr<GPUData>& data) {
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, data->element_buffer);
   }
 }
+
 void ion::render::UnbindData() {
   glBindVertexArray(0);
   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
@@ -217,6 +232,7 @@ std::shared_ptr<Framebuffer> ion::render::CreateFramebuffer(
   internal::framebuffers.insert({framebuffer, info.name});
   return framebuffer;
 }
+
 void ion::render::UpdateFramebuffers() {
   for (auto& [framebuffer, name] : internal::framebuffers) {
     if (framebuffer->recreate_on_resize) {
@@ -231,6 +247,7 @@ void ion::render::UpdateFramebuffers() {
     }
   }
 }
+
 void ion::render::BindFramebuffer(
     const std::shared_ptr<Framebuffer>& framebuffer) {
   glBindFramebuffer(GL_FRAMEBUFFER, framebuffer->framebuffer);
@@ -240,7 +257,9 @@ void ion::render::BindFramebuffer(
              static_cast<int>(GetRenderConfig().window_size.y) /
                  GetRenderConfig().render_scale);
 }
+
 void ion::render::UnbindFramebuffer() { glBindFramebuffer(GL_FRAMEBUFFER, 0); }
+
 void ion::render::DrawFramebuffer(
     const std::shared_ptr<Framebuffer>& framebuffer,
     const std::shared_ptr<Shader>& shader, const std::shared_ptr<GPUData>& quad,
@@ -272,6 +291,7 @@ void ion::render::DrawFramebuffer(
   glEnable(GL_DEPTH_TEST);
   UnbindData();
 }
+
 const std::map<std::shared_ptr<Framebuffer>, std::string>&
 ion::render::GetFramebuffers() {
   return internal::framebuffers;
@@ -333,9 +353,38 @@ void ion::render::DrawWorld(const std::shared_ptr<World>& world,
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr);
         UnbindData();
       }
+
+      auto video = world->GetComponent<VideoComponent>(entity_id);
+      if (video) {
+        double pts;
+        if (video->video->NextFrame(pts)) {
+          if (video->first_frame) {
+            video->start_pts = pts;
+            video->playback_start = std::chrono::steady_clock::now();
+            video->first_frame = false;
+          }
+          double elapsed = pts - video->start_pts;
+          auto target =
+              video->playback_start +
+              std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+                  std::chrono::duration<double>(elapsed));
+          std::this_thread::sleep_until(target);
+          BindData(video->data);
+          video->shader->Use();
+          video->shader->SetUniform("sample", 0);
+          glActiveTexture(GL_TEXTURE0);
+          BindTexture(video->texture, 0);
+          glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, video->video->size_.x,
+                          video->video->size_.y, GL_RGB, GL_UNSIGNED_BYTE,
+                          video->video->pixels_.data());
+          glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr);
+          UnbindData();
+        }
+      }
     }
   }
 }
+
 void ion::render::RunPass(std::shared_ptr<Framebuffer>& in,
                           std::shared_ptr<Framebuffer>& out,
                           const std::shared_ptr<Shader>& shader,
@@ -357,10 +406,12 @@ void ion::render::Clear() {
                GetRenderConfig().clear_color.b, 1.0F);
   glClear(GL_COLOR_BUFFER_BIT);
 }
+
 void ion::render::Clear(glm::vec4 color) {
   glClearColor(color.r, color.g, color.b, color.a);
   glClear(GL_COLOR_BUFFER_BIT);
 }
+
 int ion::render::Render(const std::shared_ptr<Framebuffer>& color,
                         const std::shared_ptr<Framebuffer>& normal,
                         std::shared_ptr<GPUData>& quad,
@@ -415,6 +466,7 @@ int ion::render::Render(const std::shared_ptr<Framebuffer>& color,
   UnbindData();
   return 0;
 }
+
 int ion::render::Quit() {
   for (auto& [framebuffer, name] : internal::framebuffers) {
     glDeleteFramebuffers(1, &framebuffer->framebuffer);
@@ -425,4 +477,5 @@ int ion::render::Quit() {
   glfwTerminate();
   return 0;
 }
+
 void ion::render::Present() { glfwSwapBuffers(internal::window); }
